@@ -10,9 +10,13 @@ Modelo de linguagem experimental desenvolvido do zero neste repositório, com Tr
 - Tokenizador: caracteres aprendidos exclusivamente a partir do corpus de treino.
 - Pesos: inicializados do zero; cada treinamento cria um novo checkpoint.
 
-## Estado real
+## Estado real — 25/12/2026
 
-A arquitetura e o tokenizador têm testes básicos, mas isso não significa que o modelo já saiba conversar. O repositório ainda precisa de um corpus real e licenciado. O checkpoint antigo e o vocabulário incompatível não devem ser tratados como modelo 3.0 pronto.
+**GHET 3.0 NOX é o nosso modelo próprio; ainda está em construção e não há pesos treinados publicados.** O código contém a arquitetura Transformer causal e o tokenizador, mas `models/ghet.pt` e `models/vocab.json` só serão criados depois de uma execução de treino concluída e validada.
+
+O modo auxiliar que conectava ao Qwen pré-treinado foi removido para não confundir um modelo externo com o cérebro próprio do GHET. O comando oficial de conversa é somente `python -m core.chat` e ele deve informar claramente quando os pesos ainda não existem.
+
+A coleta automática de textos é uma etapa separada. O diagnóstico local mostrar zero arquivos significa que a coleta ainda não foi executada no Termux; a rotina do GitHub Actions coleta em seu próprio ambiente, não preenche automaticamente a pasta do celular. O corpus atual é um ponto de partida experimental, não uma garantia de conversa natural.
 
 **Não é um modelo comparável a Claude ou ChatGPT.** A versão 3.0 organiza a base técnica e o fluxo de diagnóstico/treino; inteligência depende de dados, escala, treinamento e avaliação.
 
