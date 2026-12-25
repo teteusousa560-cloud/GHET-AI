@@ -41,8 +41,8 @@ def main():
             continue
         for page in pages:
             title = page.get("title", "").strip()
-            extract = page.get("extract", "").replace("\\r", "").strip()
-            normalized = "\\n".join(
+            extract = page.get("extract", "").replace("\r", "").strip()
+            normalized = "\n".join(
                 line.strip() for line in extract.splitlines() if line.strip()
             )
             if len(normalized) < 100 or normalized in seen:
@@ -65,9 +65,8 @@ def main():
             break
         time.sleep(0.25)
 
-    # Separadores reais de linha são essenciais: o treinador divide os
-    # documentos por linhas em branco. Não gravar barras invertidas literais.
-    OUT.write_text("\\n\\n".join(documents) + "\\n", encoding="utf-8")
+    # Separadores reais de linha: o treinador divide documentos por linhas em branco.
+    OUT.write_text("\n\n".join(documents) + "\n", encoding="utf-8")
     lines = [
         "# Fontes do corpus GHET", "",
         "Coleta automática da Wikipédia em português.",
@@ -79,7 +78,7 @@ def main():
         f"- [{title}]({url}) — Wikipédia, CC BY-SA."
         for title, url in sorted(sources.items())
     )
-    SOURCES.write_text("\\n".join(lines) + "\\n", encoding="utf-8")
+    SOURCES.write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(f"Corpus salvo: {OUT.relative_to(ROOT)}")
     print(f"Fontes registradas: {SOURCES.relative_to(ROOT)}")
     print(f"Resultado: {len(documents)} artigos / {chars:,} caracteres.")
