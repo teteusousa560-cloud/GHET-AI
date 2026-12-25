@@ -1,4 +1,4 @@
-"""Chat contínuo com o GHET 3.0 NOX."""
+"""Chat contínuo com o GHET 4.5 NOX."""
 from core.conversar import load_model, generate
 from core.versao import MODEL_NAME, MODEL_VERSION
 
@@ -23,9 +23,9 @@ def main():
         if not user_text:
             continue
         prompt = "\n".join(history + [f"Usuário: {user_text}", "GHET:"])
-        answer = generate(model, tokenizer, prompt, 100, 0.7, 20).strip()
+        answer = generate(model, tokenizer, prompt, 120, 0.7, 24).strip()
         print(f"GHET: {answer or 'Ainda não consegui responder.'}\n")
-        history = (history + [f"Usuário: {user_text}", f"GHET: {answer}"])[-6:]
+        history = (history + [f"Usuário: {user_text}", f"GHET: {answer}"])[-8:]
 
 
 if __name__ == "__main__":
