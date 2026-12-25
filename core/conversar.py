@@ -1,4 +1,4 @@
-"""Carregamento e geração do modelo GHET 3.0 NOX."""
+"""Carregamento e geração do modelo GHET 3.1 NOX."""
 import argparse
 from pathlib import Path
 
@@ -7,7 +7,7 @@ import torch.nn.functional as F
 
 from core.modelo import GHETBrain
 from core.tokenizador import GHETTokenizer
-from core.versao import MODEL_NAME, MODEL_VERSION, ARCHITECTURE
+from core.versao import MODEL_NAME, MODEL_VERSION, ARCHITECTURE, TOKENIZER_FORMAT
 
 ROOT = Path(__file__).resolve().parents[1]
 MODEL_PATH = ROOT / "models" / "ghet.pt"
@@ -16,16 +16,13 @@ VOCAB_PATH = ROOT / "models" / "vocab.json"
 
 def load_model():
     if not MODEL_PATH.exists() or not VOCAB_PATH.exists():
-        raise FileNotFoundError("Modelo ausente. Baixe ghet.pt e vocab.json do mesmo artefato GHET 3.0 NOX.")
+        raise FileNotFoundError("Modelo ausente. Baixe ghet.pt e vocab.json do mesmo artefato GHET 3.1 NOX.")
     tokenizer = GHETTokenizer.load(VOCAB_PATH)
     checkpoint = torch.load(MODEL_PATH, map_location="cpu", weights_only=True)
     if checkpoint.get("model_version") != MODEL_VERSION or checkpoint.get("architecture") != ARCHITECTURE:
-        raise RuntimeError(
-            "Checkpoint antigo ou incompatível. O GHET 3.0 NOX precisa de pesos "
-            "treinados pela versão 3.0; o arquivo antigo não será carregado como se fosse novo."
-        )
-    if checkpoint.get("tokenizer_format") != "ghet-char-v1":
-        raise RuntimeError("Pesos incompatíveis com o tokenizador atual.")
+        raise RuntimeError("Checkpoint antigo ou incompatível. O GHET 3.1 NOX precisa de pesos treinados pela versão 3.1.")
+    if checkpoint.get("tokenizer_format") != TOKENIZER_FORMAT:
+        raise RuntimeError("Pesos incompatíveis com o tokenizador BPE atual.")
     if checkpoint.get("vocab_size") != tokenizer.vocab_size:
         raise RuntimeError("Vocabulário e pesos não correspondem.")
     config = checkpoint["config"]
