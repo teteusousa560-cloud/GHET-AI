@@ -1,65 +1,62 @@
-# GHET 3.1 NOX
+# GHET 4.5 NOX
 
-Modelo de linguagem experimental desenvolvido do zero neste repositório, com Transformer causal em PyTorch. O projeto não carrega pesos de outro modelo.
+Modelo de linguagem experimental desenvolvido do zero neste repositório, com Transformer causal em PyTorch. Não utiliza pesos de Qwen, Llama, Gemma, Claude ou qualquer outro modelo pré-treinado.
 
-## Identidade da versão
+## Identidade
 
-- Nome: **GHET 3.1 NOX**
-- Versão do projeto: **3.1.0**
-- Arquitetura: Transformer causal compacto, pré-normalizado, 6 blocos, dimensão 128, 4 cabeças e contexto de 256 tokens.
-- Tokenizador: BPE próprio, aprendido exclusivamente a partir do corpus de treino.
-- Pesos: inicializados do zero; cada treinamento cria um novo checkpoint.
+- Nome: **GHET 4.5 NOX**
+- Versão: **4.5.0**
+- Arquitetura experimental: Transformer causal, 8 blocos, dimensão 192, 6 cabeças e contexto de 512 tokens.
+- Tokenizador: BPE próprio, aprendido exclusivamente com o corpus de treino.
+- Pesos: inicializados do zero em cada treinamento.
+- Escala: alguns milhões de parâmetros, não bilhões. A contagem exata depende do vocabulário e é impressa pelo treinador.
 
-## Estado real — 25/12/2026
+## Estado real
 
-**GHET 3.1 NOX é um protótipo próprio, ainda em construção e sem pesos treinados publicados nesta versão.** O código contém a arquitetura Transformer causal e o tokenizador BPE. Os arquivos `models/ghet.pt` e `models/vocab.json` só serão criados depois de uma execução de treino concluída e validada.
+Esta atualização altera a configuração e a identificação do código. Ela **não cria automaticamente um checkpoint treinado**, não adiciona conhecimento por si só e não torna o GHET comparável ao Gemini, Claude ou ChatGPT. Os pesos ghet.pt e vocab.json precisam ser gerados juntos por um treinamento concluído.
 
-O modo auxiliar que conectava ao Qwen pré-treinado foi removido. O comando oficial de conversa é `python -m core.chat`; ele informa claramente quando os pesos ainda não existem.
+O GHET ainda não tem sentimentos reais, visão computacional nem pesquisa autônoma integrada. Podemos construir uma personalidade expressiva e interfaces separadas para pesquisa e análise visual, mas esses recursos exigem ferramentas externas e testes próprios. Não devem ser anunciados como prontos antes de existirem.
 
-A coleta automática da Wikipédia é uma fonte de textos informativos, não um conjunto suficiente para ensinar conversa natural. Também foi incluído um pequeno conjunto de diálogos originais em português para ensinar o formato de pergunta e resposta. Esses exemplos são apenas um começo, não substituem um corpus amplo e variado.
+## Plano de evolução 4.5
 
-**O GHET ainda não é comparável a Claude ou ChatGPT.** Um tokenizador melhor e alguns diálogos ajudam a base técnica, mas qualidade depende de muito mais dados, capacidade, treinamento e avaliação.
+1. Base linguística: ampliar o corpus em português com conteúdo permitido e diálogos revisados.
+2. Treino controlado: executar etapas reproduzíveis, com validação separada e salvamento do melhor checkpoint.
+3. Avaliação: medir perda de validação, repetição, coerência e qualidade em perguntas ausentes do treino.
+4. Ferramentas seguras: projetar interfaces separadas para pesquisa, análise de imagens, cálculos e geração de código. Código gerado será texto para revisão, não execução automática.
+5. Interface pessoal: manter histórico local e pedir autorização explícita para acessar arquivos ou serviços externos.
 
-## 1. Diagnosticar os dados no Termux
+Cinco treinamentos independentes simultâneos não multiplicam inteligência nem garantem aceleração. Em um runner de CPU limitado, eles disputariam memória e processador. Paralelismo só deve ser adotado após medições, com checkpoints separados e comparação objetiva.
 
-Na pasta do projeto:
+## Dados e treinamento
 
-```bash
-python -m training.diagnostico
-```
+O corpus atual é pequeno. A Wikipédia fornece material informativo, mas não substitui dados de conversa, instruções, raciocínio e código com licenças compatíveis. Use apenas dados de domínio público, CC0 ou com licença que permita reutilização para treinamento. Não use conversas privadas, dados pessoais ou credenciais.
 
-Esse comando é leve: só lê arquivos de texto, não importa PyTorch e não inicia treinamento. Para falhar quando o corpus estiver incompleto:
+O treinador exige pelo menos 500 documentos e 100.000 caracteres como barreira técnica mínima, não como garantia de qualidade. O treinamento padrão usa 3.000 passos e pode exceder os recursos de runners gratuitos. Não há promessa de bilhões de parâmetros ou treinamento gratuito contínuo.
 
-```bash
-python -m training.diagnostico --strict
-```
+### Diagnóstico
 
-## 2. Preparar o corpus
+    python -m training.diagnostico
 
-Coloque arquivos `.txt` em `data/corpus/`. Use apenas conteúdo de domínio público, CC0 ou com licença que permita explicitamente reutilização para treinamento. Registre as fontes em `data/corpus/FONTES.md`.
+### Testes
 
-O treinamento exige no mínimo 500 documentos úteis e 100.000 caracteres. Esse é um limite técnico mínimo, não uma garantia de qualidade. Não use conversas privadas, dados pessoais, senhas ou documentos pessoais.
+    python -m unittest discover -s tests -v
 
-## 3. Treinar
+### Treinamento
 
-O treinamento padrão usa 3.000 passos. Para um teste técnico curto, defina `GHET_TRAIN_STEPS=10`. Um teste curto valida o fluxo, não produz um chatbot inteligente.
+No GitHub: Actions → Treinar GHET-AI → Run workflow. O runner atual usa CPU e publica ghet.pt e vocab.json juntos como artefato. O treinamento não é executado no Moto G05.
 
-No GitHub: Actions → Treinar GHET-AI → Run workflow. O runner atual é CPU e tem limite de tempo; não é adequado para treinar bilhões de parâmetros nem um modelo da classe Claude.
+### Conversa no Termux
 
-## 4. Executar no Termux
+Baixe os dois arquivos do mesmo artefato e coloque-os em models/:
 
-Baixe `ghet.pt` e `vocab.json` do mesmo artefato de treinamento e coloque os dois em `models/`. Depois:
+    python -m core.chat
 
-```bash
-python -m core.chat
-```
-
-O Termux será usado para diagnóstico, testes leves e inferência. Não vamos executar treinamento pesado no Moto G05.
+O Termux fica reservado para sincronização, testes leves e inferência. Checkpoints de versões anteriores são incompatíveis com a arquitetura 4.5 e precisam ser treinados novamente.
 
 ## Estrutura
 
-- `core/`: arquitetura, tokenizador BPE e conversa.
-- `training/`: treinamento, coleta e diagnóstico do corpus.
-- `data/corpus/`: textos licenciados e exemplos originais de diálogo.
-- `models/`: checkpoints e vocabulário.
-- `.github/workflows/`: automação de testes e treinamento.
+- core/: arquitetura, tokenizador BPE e conversa.
+- training/: treinamento, coleta e diagnóstico do corpus.
+- data/corpus/: textos licenciados e diálogos originais.
+- models/: checkpoint e vocabulário da mesma execução.
+- .github/workflows/: automação de testes e treinamento.
