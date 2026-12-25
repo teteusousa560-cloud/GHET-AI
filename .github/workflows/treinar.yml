@@ -53,7 +53,17 @@ jobs:
           PY
       - name: Testar geração de texto
         run: |
-          python -m core.conversar --prompt "Usuário: Olá!\nGHET:" --max-new-tokens 160
+          python - <<'PY'
+          import torch
+          from core.conversar import load_model, generate
+
+          torch.manual_seed(42)
+          model, stoi, itos = load_model()
+          prompt = "Usuário: Olá!\\nGHET:"
+          result = generate(model, stoi, itos, prompt, max_new_tokens=160)
+          print("Teste de geração:", repr(result))
+          assert isinstance(result, str) and len(result) > 0
+          PY
       - name: Guardar pesos e tokenizador juntos
         uses: actions/upload-artifact@v4
         with:
