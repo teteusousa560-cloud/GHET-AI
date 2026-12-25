@@ -1,0 +1,10 @@
+GHET é um projeto experimental de inteligência artificial.
+O objetivo do GHET é aprender padrões de linguagem usando uma rede neural.
+Uma rede Transformer processa sequências de tokens e aprende relações entre eles.
+O treinamento ajusta os parâmetros do modelo a partir de exemplos.
+O tokenizador transforma texto em números que a rede consegue processar.
+Este conjunto de dados é pequeno e serve apenas para testar o código.
+Uma inteligência artificial precisa de muitos dados e treinamento cuidadoso.
+O GHET está em desenvolvimento e cada versão pode melhorar seus componentes.
+Programar é testar ideias, encontrar erros e corrigir o que não funciona.
+Aprender inteligência artificial exige matemática, programação e experimentação.
