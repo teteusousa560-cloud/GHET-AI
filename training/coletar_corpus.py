@@ -10,7 +10,8 @@ CORPUS_DIR = ROOT / "data" / "corpus"
 OUT = CORPUS_DIR / "wikipedia_pt.txt"
 SOURCES = CORPUS_DIR / "FONTES.md"
 API = "https://pt.wikipedia.org/w/api.php"
-MIN_DOCS, MIN_CHARS, MAX_REQUESTS = 500, 100_000, 180
+MIN_DOCS, MIN_CHARS, MAX_REQUESTS = 500, 100_000, 80
+MAX_SECONDS = 300
 
 
 def fetch_batch():
@@ -23,7 +24,7 @@ def fetch_batch():
     request = urllib.request.Request(
         url, headers={"User-Agent": "GHET-AI educational corpus collector/1.3"}
     )
-    with urllib.request.urlopen(request, timeout=30) as response:
+    with urllib.request.urlopen(request, timeout=10) as response:
         payload = json.loads(response.read().decode("utf-8"))
     return payload.get("query", {}).get("pages", [])
 
@@ -32,12 +33,16 @@ def main():
     CORPUS_DIR.mkdir(parents=True, exist_ok=True)
     documents, seen, sources = [], set(), {}
     chars = 0
+    deadline = time.monotonic() + MAX_SECONDS
     for attempt in range(1, MAX_REQUESTS + 1):
+        if time.monotonic() >= deadline:
+            print(f"Limite de tempo atingido ({MAX_SECONDS}s); encerrando a coleta.")
+            break
         try:
             pages = fetch_batch()
         except Exception as exc:
             print(f"Falha na consulta {attempt}: {exc}")
-            time.sleep(min(attempt, 10))
+            time.sleep(0.5)
             continue
         for page in pages:
             title = page.get("title", "").strip()
@@ -63,7 +68,7 @@ def main():
         )
         if len(documents) >= MIN_DOCS and chars >= MIN_CHARS:
             break
-        time.sleep(0.25)
+        time.sleep(0.1)
 
     # O treinador separa documentos por duas quebras de linha.
     OUT.write_text("\n\n".join(documents) + "\n", encoding="utf-8")
