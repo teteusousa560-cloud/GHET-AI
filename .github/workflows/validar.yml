@@ -1,4 +1,4 @@
-name: Validar GHET 3.0 NOX
+name: Validar GHET 4.5 NOX
 
 on:
   push:
@@ -12,7 +12,7 @@ permissions:
 jobs:
   validar:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - name: Baixar projeto
         uses: actions/checkout@v4
