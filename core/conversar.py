@@ -1,4 +1,4 @@
-"""Carregamento e geração do modelo GHET 3.1 NOX."""
+"""Carregamento e geração do GHET 4.5 NOX."""
 import argparse
 from pathlib import Path
 
@@ -15,23 +15,44 @@ VOCAB_PATH = ROOT / "models" / "vocab.json"
 
 
 def load_model():
-    if not MODEL_PATH.exists() or not VOCAB_PATH.exists():
-        raise FileNotFoundError("Modelo ausente. Baixe ghet.pt e vocab.json do mesmo artefato GHET 3.1 NOX.")
+    if not MODEL_PATH.is_file() or not VOCAB_PATH.is_file():
+        raise FileNotFoundError(
+            f"Modelo {MODEL_NAME} v{MODEL_VERSION} ausente. "
+            "Baixe ghet.pt e vocab.json juntos do mesmo artefato desta versão "
+            "e coloque ambos em models/."
+        )
     tokenizer = GHETTokenizer.load(VOCAB_PATH)
     checkpoint = torch.load(MODEL_PATH, map_location="cpu", weights_only=True)
-    if checkpoint.get("model_version") != MODEL_VERSION or checkpoint.get("architecture") != ARCHITECTURE:
-        raise RuntimeError("Checkpoint antigo ou incompatível. O GHET 3.1 NOX precisa de pesos treinados pela versão 3.1.")
+    if not isinstance(checkpoint, dict):
+        raise RuntimeError("Checkpoint inválido: formato de arquivo inesperado.")
+    if (checkpoint.get("model_version") != MODEL_VERSION
+            or checkpoint.get("architecture") != ARCHITECTURE):
+        found = checkpoint.get("model_version", "desconhecida")
+        raise RuntimeError(
+            f"Checkpoint incompatível (versão {found}). "
+            f"Este código exige {MODEL_NAME} v{MODEL_VERSION}; "
+            "execute novamente o treinamento pela versão atual."
+        )
     if checkpoint.get("tokenizer_format") != TOKENIZER_FORMAT:
-        raise RuntimeError("Pesos incompatíveis com o tokenizador BPE atual.")
+        raise RuntimeError("Tokenizador incompatível com este checkpoint.")
     if checkpoint.get("vocab_size") != tokenizer.vocab_size:
-        raise RuntimeError("Vocabulário e pesos não correspondem.")
-    config = checkpoint["config"]
+        raise RuntimeError("ghet.pt e vocab.json não pertencem ao mesmo treinamento.")
+    required = {"emb_size", "heads", "layers"}
+    config = checkpoint.get("config")
+    if not isinstance(config, dict) or not required.issubset(config):
+        raise RuntimeError("Configuração ausente ou inválida no checkpoint.")
+    context = checkpoint.get("context")
+    if not isinstance(context, int) or context < 2:
+        raise RuntimeError("Tamanho de contexto inválido no checkpoint.")
     model = GHETBrain(
         vocab_size=tokenizer.vocab_size, emb_size=config["emb_size"],
         heads=config["heads"], layers=config["layers"],
-        context=checkpoint["context"], dropout=0.0
+        context=context, dropout=0.0
     )
-    model.load_state_dict(checkpoint["model_state_dict"])
+    try:
+        model.load_state_dict(checkpoint["model_state_dict"], strict=True)
+    except (KeyError, RuntimeError) as error:
+        raise RuntimeError(f"Pesos não correspondem à arquitetura: {error}") from error
     model.eval()
     return model, tokenizer
 
