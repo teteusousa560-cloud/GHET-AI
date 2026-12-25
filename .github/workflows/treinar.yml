@@ -1,7 +1,9 @@
-name: Treinar GHET 4.5 NOX
+name: Treinar GHET 2.5
 
 on:
   push:
+    branches:
+      - ghet-2.5-rebuild
     paths:
       - "core/**"
       - "training/**"
@@ -10,14 +12,12 @@ on:
       - "requirements.txt"
       - ".github/workflows/treinar.yml"
   workflow_dispatch:
-  schedule:
-    - cron: "0 3 * * 1"
 
 permissions:
   contents: read
 
 concurrency:
-  group: ghet-treino-principal
+  group: ghet-2-5-treino
   cancel-in-progress: false
 
 jobs:
@@ -27,6 +27,8 @@ jobs:
     steps:
       - name: Baixar o projeto
         uses: actions/checkout@v4
+        with:
+          ref: ghet-2.5-rebuild
       - name: Configurar Python
         uses: actions/setup-python@v5
         with:
@@ -35,11 +37,9 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
-      - name: Validar corpus local de conversação
-        run: python -m training.coletar_corpus
-      - name: Testes rápidos da arquitetura e tokenizador
+      - name: Testar núcleo e tokenizador
         run: python -m unittest discover -s tests -p 'test_*.py' -v
-      - name: Verificar corpus antes de treinar
+      - name: Validar corpus
         run: |
           python -m training.diagnostico --strict
           python - <<'PY'
@@ -47,11 +47,11 @@ jobs:
           train, validation = load_documents()
           print(f"Corpus aprovado: {len(train)} treino / {len(validation)} validação.")
           PY
-      - name: Treinar protótipo do zero
+      - name: Treinar GHET 2.5 do zero
         env:
           GHET_TRAIN_STEPS: "500"
         run: python -m training.treinar
-      - name: Validar pesos e gerar amostra
+      - name: Conferir checkpoint e contagem real
         run: |
           python - <<'PY'
           import torch
@@ -59,16 +59,16 @@ jobs:
           torch.manual_seed(42)
           model, tokenizer = load_model()
           count = sum(p.numel() for p in model.parameters())
-          assert count > 1_000_000
+          assert 4_000_000 < count < 6_000_000, count
           sample = generate(model, tokenizer, "Usuário: Olá!\nGHET:", 40)
-          print(f"Parâmetros: {count:,}")
-          print("Amostra:", repr(sample))
-          assert isinstance(sample, str) and len(sample.strip()) > 0
+          print(f"Parâmetros reais: {count:,}")
+          print("Amostra inicial:", repr(sample))
+          assert isinstance(sample, str) and sample.strip()
           PY
-      - name: Guardar pesos e vocabulário juntos
+      - name: Publicar pesos e vocabulário juntos
         uses: actions/upload-artifact@v4
         with:
-          name: ghet-modelo-treinado
+          name: ghet-2.5-modelo-proprio
           path: |
             models/ghet.pt
             models/vocab.json
