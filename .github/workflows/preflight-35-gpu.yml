@@ -61,7 +61,7 @@ jobs:
           files = list(root.rglob("*.txt"))
           docs = []
           for path in files:
-              docs.extend(x.strip() for x in path.read_text(encoding="utf-8").split("\\n\\n") if len(x.strip()) >= 80)
+              docs.extend(x.strip() for x in path.read_text(encoding="utf-8").split(chr(10) * 2) if len(x.strip()) >= 80)
           docs = list(dict.fromkeys(docs))
           chars = sum(map(len, docs))
           print(f"Arquivos: {len(files)} | documentos úteis: {len(docs)} | caracteres: {chars:,}")
