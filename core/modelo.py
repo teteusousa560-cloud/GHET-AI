@@ -4,10 +4,10 @@ from torch import nn
 
 
 class GHETBrain(nn.Module):
-    def __init__(self, vocab_size, emb_size=256, heads=8, layers=6,
-                 context=128, dropout=0.1):
+    def __init__(self, vocab_size, emb_size=192, heads=24, layers=16,
+                 ffn_size=608, context=128, dropout=0.1):
         super().__init__()
-        if emb_size <= 0 or heads <= 0 or layers <= 0 or context < 2:
+        if emb_size <= 0 or heads <= 0 or layers <= 0 or ffn_size <= 0 or context < 2:
             raise ValueError("Dimensões, cabeças, camadas e contexto devem ser positivos.")
         if emb_size % heads:
             raise ValueError("emb_size precisa ser divisível por heads")
@@ -15,13 +15,8 @@ class GHETBrain(nn.Module):
         self.token_embedding = nn.Embedding(vocab_size, emb_size)
         self.position_embedding = nn.Embedding(context, emb_size)
         block = nn.TransformerEncoderLayer(
-            d_model=emb_size,
-            nhead=heads,
-            dim_feedforward=emb_size * 4,
-            dropout=dropout,
-            batch_first=True,
-            norm_first=True,
-            activation="gelu",
+            d_model=emb_size, nhead=heads, dim_feedforward=ffn_size,
+            dropout=dropout, batch_first=True, norm_first=True, activation="gelu",
         )
         self.transformer = nn.TransformerEncoder(block, num_layers=layers)
         self.norm = nn.LayerNorm(emb_size)
@@ -35,10 +30,6 @@ class GHETBrain(nn.Module):
             raise ValueError(f"Sequência deve ter entre 1 e {self.context} tokens")
         positions = torch.arange(length, device=tokens.device)
         x = self.token_embedding(tokens) + self.position_embedding(positions)[None, :, :]
-        # Máscara triangular impede que cada posição veja tokens futuros.
-        mask = torch.triu(
-            torch.ones(length, length, device=tokens.device, dtype=torch.bool),
-            diagonal=1,
-        )
+        mask = torch.triu(torch.ones(length, length, device=tokens.device, dtype=torch.bool), diagonal=1)
         x = self.transformer(x, mask=mask)
         return self.output(self.norm(x))
