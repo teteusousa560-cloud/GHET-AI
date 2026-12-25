@@ -1,18 +1,25 @@
+"""Tokenizador simples por palavras e pontuação para o protótipo GHET."""
 import json
+import re
 from pathlib import Path
+
+TOKEN_PATTERN = re.compile(r"\w+|[^\w\s]|\s+", re.UNICODE)
+UNK = "<unk>"
 
 
 class GHETTokenizer:
-    """Tokenizador por caractere para a primeira prova de conceito."""
+    """Mantém palavras, pontuação e espaços como unidades separadas."""
 
     def __init__(self, text: str):
-        chars = sorted(set(text))
-        self.stoi = {char: index for index, char in enumerate(chars)}
-        self.itos = {index: char for char, index in self.stoi.items()}
-        self.vocab_size = len(chars)
+        tokens = TOKEN_PATTERN.findall(text)
+        vocab = sorted(set(tokens) | {UNK})
+        self.stoi = {token: index for index, token in enumerate(vocab)}
+        self.itos = {index: token for token, index in self.stoi.items()}
+        self.vocab_size = len(vocab)
 
     def encode(self, text: str) -> list[int]:
-        return [self.stoi[char] for char in text if char in self.stoi]
+        return [self.stoi.get(token, self.stoi[UNK])
+                for token in TOKEN_PATTERN.findall(text)]
 
     def decode(self, tokens) -> str:
         return "".join(self.itos[int(token)] for token in tokens)
