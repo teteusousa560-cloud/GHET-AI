@@ -12,10 +12,11 @@ from core.versao import MODEL_NAME, MODEL_VERSION, ARCHITECTURE, DEFAULT_CONFIG
 
 
 class GHETSmokeTests(unittest.TestCase):
-    def test_version_is_nox_3_1(self):
-        self.assertEqual(MODEL_NAME, "GHET 3.1 NOX")
-        self.assertEqual(MODEL_VERSION, "3.1.0")
-        self.assertEqual(ARCHITECTURE, "ghet-causal-transformer-v3.1")
+    def test_version_is_nox_4_5(self):
+        self.assertEqual(MODEL_NAME, "GHET 4.5 NOX")
+        self.assertEqual(MODEL_VERSION, "4.5.0")
+        self.assertEqual(ARCHITECTURE, "ghet-causal-transformer-v4.5")
+        self.assertEqual(DEFAULT_CONFIG["emb_size"] % DEFAULT_CONFIG["heads"], 0)
 
     def test_bpe_round_trip_portuguese(self):
         text = "Olá, GHET! ção — ação. 🦗"
@@ -60,25 +61,19 @@ class GHETSmokeTests(unittest.TestCase):
     def test_transformer_forward_and_parameter_scale(self):
         torch.set_num_threads(2)
         tokenizer = GHETTokenizer("Olá GHET português" * 3, vocab_size=64)
-        model = GHETBrain(
-            vocab_size=tokenizer.vocab_size,
-            emb_size=DEFAULT_CONFIG["emb_size"],
-            heads=DEFAULT_CONFIG["heads"],
-            layers=DEFAULT_CONFIG["layers"],
-            context=32,
-            dropout=0.0,
-        )
+        model = GHETBrain(vocab_size=tokenizer.vocab_size,
+            emb_size=DEFAULT_CONFIG["emb_size"], heads=DEFAULT_CONFIG["heads"],
+            layers=DEFAULT_CONFIG["layers"], context=32, dropout=0.0)
         tokens = torch.randint(0, tokenizer.vocab_size, (2, 24))
         output = model(tokens)
         self.assertEqual(tuple(output.shape), (2, 24, tokenizer.vocab_size))
         parameter_count = sum(parameter.numel() for parameter in model.parameters())
-        self.assertGreater(parameter_count, 1_000_000)
+        self.assertGreater(parameter_count, 3_000_000)
 
     def test_transformer_is_causal(self):
         torch.manual_seed(7)
         torch.set_num_threads(2)
-        model = GHETBrain(vocab_size=16, emb_size=32, heads=4,
-                          layers=2, context=16, dropout=0.0)
+        model = GHETBrain(vocab_size=16, emb_size=32, heads=4, layers=2, context=16, dropout=0.0)
         model.eval()
         first = torch.tensor([[1, 2, 3, 4]])
         changed_future = torch.tensor([[1, 2, 9, 8]])
