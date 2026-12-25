@@ -1,0 +1,32 @@
+name: Validar GHET 3.0 NOX
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Baixar projeto
+        uses: actions/checkout@v4
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Instalar dependências
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Verificar sintaxe Python
+        run: python -m compileall -q core training tests
+      - name: Testes da versão, tokenizador e Transformer
+        run: python -m unittest tests.test_smoke -v
+      - name: Diagnosticar corpus sem bloquear testes
+        run: python -m training.diagnostico
