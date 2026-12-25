@@ -12,31 +12,37 @@ from core.versao import MODEL_NAME, MODEL_VERSION, ARCHITECTURE, DEFAULT_CONFIG
 
 
 class GHETSmokeTests(unittest.TestCase):
-    def test_version_is_nox_3(self):
-        self.assertEqual(MODEL_NAME, "GHET 3.0 NOX")
-        self.assertEqual(MODEL_VERSION, "3.0.0")
-        self.assertEqual(ARCHITECTURE, "ghet-causal-transformer-v3")
+    def test_version_is_nox_3_1(self):
+        self.assertEqual(MODEL_NAME, "GHET 3.1 NOX")
+        self.assertEqual(MODEL_VERSION, "3.1.0")
+        self.assertEqual(ARCHITECTURE, "ghet-causal-transformer-v3.1")
 
-    def test_tokenizer_round_trip_portuguese(self):
-        tokenizer = GHETTokenizer("Olá, GHET! ção — ação.")
-        text = "Olá, GHET! ção — ação."
+    def test_bpe_round_trip_portuguese(self):
+        text = "Olá, GHET! ção — ação. 🦗"
+        tokenizer = GHETTokenizer(text + " Olá, mundo! ação.", vocab_size=128)
         self.assertEqual(tokenizer.decode(tokenizer.encode(text)), text)
 
+    def test_bpe_learns_common_subwords(self):
+        tokenizer = GHETTokenizer("conversar conversando conversa conversar", vocab_size=64)
+        self.assertGreater(tokenizer.vocab_size, 10)
+        self.assertLess(len(tokenizer.encode("conversar")), len("conversar"))
+
     def test_tokenizer_save_and_load(self):
-        tokenizer = GHETTokenizer("Olá, mundo! ação.")
+        text = "Olá, mundo! ação. português."
+        tokenizer = GHETTokenizer(text * 3, vocab_size=96)
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "vocab.json"
             tokenizer.save(path)
             restored = GHETTokenizer.load(path)
-            text = "Olá, mundo! ação."
             self.assertEqual(restored.decode(restored.encode(text)), text)
+            self.assertEqual(restored.merges, tokenizer.merges)
 
     def test_tokenizer_rejects_invalid_vocabularies(self):
         invalid_vocabularies = [
-            {"format": FORMAT, "tokens": [UNK, EOS, "a", "a"]},
-            {"format": FORMAT, "tokens": [EOS, UNK, "a"]},
-            {"format": FORMAT, "tokens": [UNK, EOS, "ab"]},
-            {"format": "old-format", "tokens": [UNK, EOS, "a"]},
+            {"format": FORMAT, "tokens": [UNK, EOS, "a", "a"], "merges": []},
+            {"format": FORMAT, "tokens": [EOS, UNK, "a"], "merges": []},
+            {"format": FORMAT, "tokens": [UNK, EOS, "a"], "merges": [["a", "b"]]},
+            {"format": "old-format", "tokens": [UNK, EOS, "a"], "merges": []},
         ]
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "vocab.json"
@@ -47,13 +53,13 @@ class GHETSmokeTests(unittest.TestCase):
                         GHETTokenizer.load(path)
 
     def test_decode_rejects_out_of_range_ids(self):
-        tokenizer = GHETTokenizer("abc")
+        tokenizer = GHETTokenizer("abc abc", vocab_size=32)
         with self.assertRaises(ValueError):
             tokenizer.decode([tokenizer.vocab_size])
 
     def test_transformer_forward_and_parameter_scale(self):
         torch.set_num_threads(2)
-        tokenizer = GHETTokenizer("Olá GHET português")
+        tokenizer = GHETTokenizer("Olá GHET português" * 3, vocab_size=64)
         model = GHETBrain(
             vocab_size=tokenizer.vocab_size,
             emb_size=DEFAULT_CONFIG["emb_size"],
