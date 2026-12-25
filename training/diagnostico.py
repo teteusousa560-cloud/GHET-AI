@@ -2,6 +2,8 @@
 import argparse
 from pathlib import Path
 
+from core.versao import MODEL_NAME, MODEL_VERSION
+
 ROOT = Path(__file__).resolve().parents[1]
 CORPUS_DIR = ROOT / "data" / "corpus"
 MIN_DOCUMENTS = 500
@@ -26,7 +28,7 @@ def inspect_corpus():
     unique_documents = list(dict.fromkeys(documents))
     total_chars = sum(len(doc) for doc in unique_documents)
     duplicates = len(documents) - len(unique_documents)
-    print("=== GHET 3.0 NOX | diagnóstico do corpus ===")
+    print(f"=== {MODEL_NAME} v{MODEL_VERSION} | diagnóstico do corpus ===")
     print(f"Pasta: {CORPUS_DIR}")
     print(f"Arquivos .txt UTF-8: {file_count}")
     print(f"Documentos úteis: {len(unique_documents)}")
