@@ -19,7 +19,9 @@ class GHETTokenizer:
 
     @staticmethod
     def encode_text(text: str, stoi: dict[str, int]) -> list[int]:
-        unknown = stoi[UNK]
+        # Compatibilidade com vocabularios antigos sem o token <unk>.
+        # Nesse caso, usa o primeiro ID existente para evitar KeyError.
+        unknown = stoi.get(UNK, min(stoi.values(), default=0))
         return [stoi.get(token, unknown) for token in TOKEN_PATTERN.findall(text)]
 
     def encode(self, text: str) -> list[int]:
