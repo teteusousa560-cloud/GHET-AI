@@ -27,9 +27,12 @@ class GHETTokenizer:
     def decode(self, ids):
         output = []
         for index in ids:
-            token = self.itos[int(index)]
+            index = int(index)
+            if index < 0 or index >= self.vocab_size:
+                raise ValueError(f"ID de token fora do vocabulário: {index}")
+            token = self.itos[index]
             if token == EOS:
-                output.append("\n")
+                output.append("\\n")
             elif token != UNK:
                 output.append(token)
         return "".join(output)
@@ -45,10 +48,19 @@ class GHETTokenizer:
     @classmethod
     def load(cls, path):
         data = json.loads(Path(path).read_text(encoding="utf-8"))
-        if data.get("format") != FORMAT or not isinstance(data.get("tokens"), list):
+        tokens = data.get("tokens") if isinstance(data, dict) else None
+        if (
+            not isinstance(data, dict)
+            or data.get("format") != FORMAT
+            or not isinstance(tokens, list)
+            or len(tokens) < 2
+            or tokens[:2] != [UNK, EOS]
+            or any(not isinstance(token, str) or len(token) != 1 for token in tokens[2:])
+            or len(tokens) != len(set(tokens))
+        ):
             raise ValueError("Arquivo de vocabulário inválido ou incompatível.")
         tokenizer = cls()
-        tokenizer.tokens = data["tokens"]
-        tokenizer.stoi = {token: i for i, token in enumerate(tokenizer.tokens)}
-        tokenizer.itos = list(tokenizer.tokens)
+        tokenizer.tokens = tokens
+        tokenizer.stoi = {token: i for i, token in enumerate(tokens)}
+        tokenizer.itos = list(tokens)
         return tokenizer
