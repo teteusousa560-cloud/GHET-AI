@@ -2,6 +2,7 @@
 import torch
 from torch import nn
 from torch.nn import functional as F
+from torch.utils.checkpoint import checkpoint
 from core.config_35 import DEFAULT_CONFIG
 
 class CausalSelfAttention(nn.Module):
@@ -46,8 +47,14 @@ class TransformerBlock(nn.Module):
         self.norm2 = nn.LayerNorm(emb_size, eps=norm_eps)
         self.mlp = SwiGLU(emb_size, ffn_size)
         self.dropout = nn.Dropout(dropout)
+        self.gradient_checkpointing = False
 
     def forward(self, x):
+        if self.gradient_checkpointing and self.training:
+            attn = checkpoint(self.attn, self.norm1(x), use_reentrant=False)
+            x = x + self.dropout(attn)
+            mlp = checkpoint(self.mlp, self.norm2(x), use_reentrant=False)
+            return x + self.dropout(mlp)
         x = x + self.dropout(self.attn(self.norm1(x)))
         return x + self.dropout(self.mlp(self.norm2(x)))
 
