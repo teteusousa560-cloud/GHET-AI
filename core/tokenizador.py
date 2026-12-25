@@ -1,36 +1,44 @@
-"""Tokenizador simples por palavras e pontuação para o protótipo GHET."""
+"""Tokenizador UTF-8 por bytes: qualquer texto pode ser representado."""
 import json
-import re
 from pathlib import Path
 
-TOKEN_PATTERN = re.compile(r"\w+|[^\w\s]|\s+", re.UNICODE)
-UNK = "<unk>"
+VOCAB_SIZE = 256
+FORMAT = "ghet-utf8-bytes-v1"
 
 
 class GHETTokenizer:
-    """Mantém palavras, pontuação e espaços como unidades separadas."""
+    """Codifica texto em bytes UTF-8, com IDs fixos de 0 a 255."""
 
-    def __init__(self, text: str):
-        tokens = TOKEN_PATTERN.findall(text)
-        vocab = sorted(set(tokens) | {UNK})
-        self.stoi = {token: index for index, token in enumerate(vocab)}
-        self.itos = {index: token for token, index in self.stoi.items()}
-        self.vocab_size = len(vocab)
+    vocab_size = VOCAB_SIZE
+
+    def __init__(self, text: str = ""):
+        # O argumento text é mantido por compatibilidade com versões anteriores.
+        self.stoi = {f"<byte_{index:02x}>": index for index in range(VOCAB_SIZE)}
+        self.itos = {index: bytes([index]) for index in range(VOCAB_SIZE)}
 
     @staticmethod
-    def encode_text(text: str, stoi: dict[str, int]) -> list[int]:
-        # Compatibilidade com vocabularios antigos sem o token <unk>.
-        # Nesse caso, usa o primeiro ID existente para evitar KeyError.
-        unknown = stoi.get(UNK, min(stoi.values(), default=0))
-        return [stoi.get(token, unknown) for token in TOKEN_PATTERN.findall(text)]
+    def encode_text(text: str, stoi=None) -> list[int]:
+        return list(text.encode("utf-8"))
 
     def encode(self, text: str) -> list[int]:
-        return self.encode_text(text, self.stoi)
+        return self.encode_text(text)
+
+    @staticmethod
+    def decode_ids(tokens) -> str:
+        raw = bytes(int(token) for token in tokens)
+        return raw.decode("utf-8", errors="replace")
 
     def decode(self, tokens) -> str:
-        return "".join(self.itos[int(token)] for token in tokens)
+        return self.decode_ids(tokens)
 
     def save(self, path: str | Path) -> None:
-        Path(path).parent.mkdir(parents=True, exist_ok=True)
-        with open(path, "w", encoding="utf-8") as file:
-            json.dump(self.stoi, file, ensure_ascii=False, indent=2)
+        destination = Path(path)
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        destination.write_text(
+            json.dumps(
+                {"format": FORMAT, "vocab_size": VOCAB_SIZE},
+                ensure_ascii=False,
+                indent=2,
+            ),
+            encoding="utf-8",
+        )
