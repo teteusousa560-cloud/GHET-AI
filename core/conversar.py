@@ -47,7 +47,7 @@ def load_model():
     model = GHETBrain(
         vocab_size=tokenizer.vocab_size, emb_size=config["emb_size"],
         heads=config["heads"], layers=config["layers"],
-        context=context, dropout=0.0
+        ffn_size=config["ffn_size"], context=context, dropout=0.0
     )
     try:
         model.load_state_dict(checkpoint["model_state_dict"], strict=True)
