@@ -1,4 +1,4 @@
-"""Geração de texto do GHET 1.7 (tokenização por palavras)."""
+"""Geração de texto do GHET treinado do zero."""
 import argparse
 import json
 from pathlib import Path
@@ -7,7 +7,7 @@ import torch
 import torch.nn.functional as F
 
 from core.modelo import GHETBrain
-from core.tokenizador import GHETTokenizer
+from core.tokenizador import GHETTokenizer, VOCAB_SIZE, FORMAT
 
 ROOT = Path(__file__).resolve().parents[1]
 MODEL_PATH = ROOT / "models" / "ghet.pt"
@@ -17,24 +17,22 @@ VOCAB_PATH = ROOT / "models" / "vocab.json"
 def load_model():
     if not MODEL_PATH.exists() or not VOCAB_PATH.exists():
         raise FileNotFoundError(
-            "Modelo não encontrado. Baixe o artefato ghet-modelo-treinado "
-            "da execução mais recente do GitHub Actions."
+            "Modelo não encontrado. Baixe models/ghet.pt e models/vocab.json "
+            "do mesmo artefato da execução do GitHub Actions."
         )
 
-    with VOCAB_PATH.open("r", encoding="utf-8") as file:
-        stoi = json.load(file)
-
-    itos = {int(index): token for token, index in stoi.items()}
+    vocab = json.loads(VOCAB_PATH.read_text(encoding="utf-8"))
     checkpoint = torch.load(MODEL_PATH, map_location="cpu", weights_only=True)
-    if len(stoi) != checkpoint.get("vocab_size"):
-        raise RuntimeError(
-            "O modelo e vocab.json não correspondem. Substitua os dois "
-            "arquivos juntos pelo mesmo artefato do GitHub Actions."
-        )
+    if vocab.get("format") != FORMAT or vocab.get("vocab_size") != VOCAB_SIZE:
+        raise RuntimeError("Formato do tokenizador incompatível.")
+    if checkpoint.get("tokenizer_format") != FORMAT:
+        raise RuntimeError("Os pesos não foram treinados com o tokenizador atual.")
+    if checkpoint.get("vocab_size") != VOCAB_SIZE:
+        raise RuntimeError("Tamanho do vocabulário incompatível.")
 
     config = checkpoint["config"]
     model = GHETBrain(
-        vocab_size=checkpoint["vocab_size"],
+        vocab_size=VOCAB_SIZE,
         emb_size=config["emb_size"],
         heads=config["heads"],
         layers=config["layers"],
@@ -43,19 +41,19 @@ def load_model():
     )
     model.load_state_dict(checkpoint["model_state_dict"])
     model.eval()
-    return model, stoi, itos
+    return model, None, None
 
 
 @torch.inference_mode()
 def generate(model, stoi, itos, prompt, max_new_tokens=80,
-             temperature=0.7, top_k=8):
-    encoded = GHETTokenizer.encode_text(prompt, stoi)
+             temperature=0.7, top_k=32):
+    encoded = GHETTokenizer.encode_text(prompt)
     if not encoded:
-        encoded = [min(stoi.values(), default=0)]
-
+        encoded = [ord(" ")]
     tokens = torch.tensor([encoded[-model.context:]], dtype=torch.long)
     generated = []
-    for _ in range(max(1, min(max_new_tokens, 200))):
+
+    for _ in range(max(1, min(int(max_new_tokens), 300))):
         logits = model(tokens[:, -model.context:])[:, -1, :]
         logits = logits / max(float(temperature), 0.1)
         if 0 < top_k < logits.size(-1):
@@ -68,22 +66,24 @@ def generate(model, stoi, itos, prompt, max_new_tokens=80,
         token_id = int(next_token.item())
         generated.append(token_id)
         tokens = torch.cat((tokens, next_token), dim=1)
-    return "".join(itos[token_id] for token_id in generated)
+
+    return GHETTokenizer.decode_ids(generated)
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Converse com o GHET 1.7.")
+    parser = argparse.ArgumentParser(description="Converse com o GHET.")
     parser.add_argument("--prompt", default="Usuário: Olá!\nGHET:")
-    parser.add_argument("--max-new-tokens", type=int, default=80)
+    parser.add_argument("--max-new-tokens", type=int, default=100)
     parser.add_argument("--temperature", type=float, default=0.7)
-    parser.add_argument("--top-k", type=int, default=8)
+    parser.add_argument("--top-k", type=int, default=32)
     args = parser.parse_args()
     model, stoi, itos = load_model()
-    print("GHET 1.7 — modelo experimental")
-    print(args.prompt + generate(
+    answer = generate(
         model, stoi, itos, args.prompt,
         args.max_new_tokens, args.temperature, args.top_k,
-    ))
+    )
+    print("GHET — modelo experimental treinado do zero")
+    print(args.prompt + answer)
 
 
 if __name__ == "__main__":
