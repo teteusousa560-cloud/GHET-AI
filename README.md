@@ -60,3 +60,26 @@ O Termux fica reservado para sincronização, testes leves e inferência. Checkp
 - data/corpus/: textos licenciados e diálogos originais.
 - models/: checkpoint e vocabulário da mesma execução.
 - .github/workflows/: automação de testes e treinamento.
+
+## Modo conversacional local recomendado
+
+O Transformer experimental treinado do zero nesta base ainda não é um assistente geral. Para obter conversação útil sem enviar mensagens a uma API externa, use o runtime com um modelo instrucional aberto já pré-treinado, servido localmente pelo llama.cpp. Nesse modo, GHET é a interface/persona e o modelo aberto fornece a capacidade linguística; não confunda isso com pesos treinados do zero pelo projeto.
+
+Com o llama-server iniciado em `http://127.0.0.1:8080`, em outro terminal execute:
+
+    python -m runtime.chat_local
+
+O cliente usa apenas a biblioteca padrão do Python, mantém um histórico curto em memória e envia as mensagens para `/v1/chat/completions`. O modelo precisa estar carregado no servidor. Exemplo de inicialização no ambiente Termux, caso o llama.cpp e um GGUF compatível já estejam instalados:
+
+    ~/GHET-Mobile-AI/src/llama.cpp/build/bin/llama-server -m ~/GHET-Mobile-AI/modelos/Qwen2.5-0.5B-Instruct-Q4_K_M.gguf --host 127.0.0.1 --port 8080 -c 2048 -t 2
+
+Depois, em outro terminal:
+
+    cd ~/GHET-AI/GHET-AI-GitHub
+    python -m runtime.chat_local
+
+O modelo de 0,5B é pequeno e tem limitações; não equivale ao Claude e pode errar. O servidor roda no próprio aparelho, portanto usa RAM, CPU e bateria. Para executar um modelo maior, será necessário hardware remoto com recursos apropriados, não apenas GitHub Actions. O runtime novo não substitui nem altera `models/ghet.pt` e `models/vocab.json`.
+
+Testes do runtime:
+
+    python -m unittest runtime.test_chat_local -v
