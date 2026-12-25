@@ -1,4 +1,4 @@
-"""Testes rápidos que não dependem de um corpus completo."""
+"""Testes rápidos do núcleo próprio GHET 2.5."""
 import json
 import tempfile
 import unittest
@@ -12,11 +12,13 @@ from core.versao import MODEL_NAME, MODEL_VERSION, ARCHITECTURE, DEFAULT_CONFIG
 
 
 class GHETSmokeTests(unittest.TestCase):
-    def test_version_is_nox_4_5(self):
-        self.assertEqual(MODEL_NAME, "GHET 4.5 NOX")
-        self.assertEqual(MODEL_VERSION, "4.5.0")
-        self.assertEqual(ARCHITECTURE, "ghet-causal-transformer-v4.5")
+    def test_version_is_ghet_2_5(self):
+        self.assertEqual(MODEL_NAME, "GHET 2.5")
+        self.assertEqual(MODEL_VERSION, "2.5.0")
+        self.assertEqual(ARCHITECTURE, "ghet-causal-transformer-v2.5")
         self.assertEqual(DEFAULT_CONFIG["emb_size"] % DEFAULT_CONFIG["heads"], 0)
+        self.assertEqual(DEFAULT_CONFIG["layers"], 6)
+        self.assertEqual(DEFAULT_CONFIG["context"], 128)
 
     def test_bpe_round_trip_portuguese(self):
         text = "Olá, GHET! ção — ação. 🦗"
@@ -60,15 +62,21 @@ class GHETSmokeTests(unittest.TestCase):
 
     def test_transformer_forward_and_parameter_scale(self):
         torch.set_num_threads(2)
-        tokenizer = GHETTokenizer("Olá GHET português" * 3, vocab_size=64)
-        model = GHETBrain(vocab_size=tokenizer.vocab_size,
-            emb_size=DEFAULT_CONFIG["emb_size"], heads=DEFAULT_CONFIG["heads"],
-            layers=DEFAULT_CONFIG["layers"], context=32, dropout=0.0)
+        tokenizer = GHETTokenizer("Olá GHET português " * 8, vocab_size=128)
+        model = GHETBrain(
+            vocab_size=tokenizer.vocab_size,
+            emb_size=DEFAULT_CONFIG["emb_size"],
+            heads=DEFAULT_CONFIG["heads"],
+            layers=DEFAULT_CONFIG["layers"],
+            context=DEFAULT_CONFIG["context"],
+            dropout=0.0,
+        )
         tokens = torch.randint(0, tokenizer.vocab_size, (2, 24))
         output = model(tokens)
         self.assertEqual(tuple(output.shape), (2, 24, tokenizer.vocab_size))
         parameter_count = sum(parameter.numel() for parameter in model.parameters())
-        self.assertGreater(parameter_count, 3_000_000)
+        self.assertGreater(parameter_count, 4_000_000)
+        self.assertLess(parameter_count, 6_000_000)
 
     def test_transformer_is_causal(self):
         torch.manual_seed(7)
