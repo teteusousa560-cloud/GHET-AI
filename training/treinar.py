@@ -24,7 +24,7 @@ TRAIN_STEPS = int(os.getenv("GHET_TRAIN_STEPS", "500"))
 LEARNING_RATE = 2e-4
 MIN_DOCUMENTS = 20
 MIN_CHARACTERS = 2_000
-TOKENIZER_VOCAB_SIZE = 512
+TOKENIZER_VOCAB_SIZE = DEFAULT_CONFIG["vocab_target"]
 
 
 def load_documents():
@@ -97,7 +97,8 @@ def main():
 
     model = GHETBrain(
         vocab_size=tokenizer.vocab_size, emb_size=EMB_SIZE, heads=HEADS,
-        layers=LAYERS, context=CONTEXT, dropout=DEFAULT_CONFIG["dropout"]
+        layers=LAYERS, ffn_size=DEFAULT_CONFIG["ffn_size"],
+        context=CONTEXT, dropout=DEFAULT_CONFIG["dropout"]
     )
     parameter_count = sum(p.numel() for p in model.parameters())
     print(f"{MODEL_NAME} v{MODEL_VERSION} | parâmetros: {parameter_count:,} | vocabulário BPE: {tokenizer.vocab_size}")
