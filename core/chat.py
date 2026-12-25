@@ -1,11 +1,4 @@
-"""Modo de conversa contínua do GHET (protótipo experimental).
-
-Execute na raiz do repositório:
-    python -m core.chat
-
-Digite /sair para encerrar. O modelo é pequeno e pode responder sem coerência;
-isso é esperado nesta primeira versão.
-"""
+"""Conversa contínua com o GHET 1.7."""
 from core.conversar import load_model, generate
 
 
@@ -16,10 +9,10 @@ def main():
         print(f"ERRO: {error}")
         return
 
-    print("\nGHET: Olá! Sou o protótipo GHET. Vamos conversar.")
-    print("Digite /sair para encerrar.\n")
+    print("\nGHET 1.7: Olá! Sou um protótipo experimental.")
+    print("Português brasileiro neutro. Digite /sair para encerrar.\n")
+    history = []
 
-    history = ""
     while True:
         try:
             user_text = input("Você: ").strip()
@@ -33,25 +26,15 @@ def main():
         if not user_text:
             continue
 
-        prompt = (history + f"\nVocê: {user_text}\nGHET:")[-model.context:]
-        prompt = "".join(char for char in prompt if char in stoi)
-        if not prompt:
-            prompt = next(iter(stoi))
-
-        try:
-            output = generate(
-                model, stoi, itos, prompt,
-                max_new_tokens=100,
-                temperature=0.8,
-                top_k=8,
-            )
-            answer = output[len(prompt):].strip()
-            if not answer:
-                answer = "(não consegui gerar uma resposta nesta tentativa)"
-            print(f"GHET: {answer}\n")
-            history = (prompt + answer)[-model.context:]
-        except Exception as error:
-            print(f"GHET: ocorreu um erro ao gerar texto: {error}\n")
+        prompt = "\n".join(history + [f"Usuário: {user_text}", "GHET:"])
+        answer = generate(
+            model, stoi, itos, prompt,
+            max_new_tokens=48, temperature=0.65, top_k=5,
+        ).strip()
+        if not answer:
+            answer = "Ainda não consegui formular uma resposta."
+        print(f"GHET: {answer}\n")
+        history = (history + [f"Usuário: {user_text}", f"GHET: {answer}"])[-4:]
 
 
 if __name__ == "__main__":
