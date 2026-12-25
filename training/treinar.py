@@ -1,4 +1,4 @@
-"""Treinamento reproduzível do GHET com BPE, divisão por documento e validação."""
+"""Treinamento experimental do GHET com BPE e validação separada por documento."""
 import os
 import random
 from pathlib import Path
@@ -19,12 +19,12 @@ CONTEXT = DEFAULT_CONFIG["context"]
 EMB_SIZE = DEFAULT_CONFIG["emb_size"]
 HEADS = DEFAULT_CONFIG["heads"]
 LAYERS = DEFAULT_CONFIG["layers"]
-BATCH_SIZE = 8
-TRAIN_STEPS = int(os.getenv("GHET_TRAIN_STEPS", "3000"))
+BATCH_SIZE = 4
+TRAIN_STEPS = int(os.getenv("GHET_TRAIN_STEPS", "500"))
 LEARNING_RATE = 2e-4
-MIN_DOCUMENTS = 500
-MIN_CHARACTERS = 100_000
-TOKENIZER_VOCAB_SIZE = 1024
+MIN_DOCUMENTS = 20
+MIN_CHARACTERS = 2_000
+TOKENIZER_VOCAB_SIZE = 512
 
 
 def load_documents():
@@ -38,14 +38,14 @@ def load_documents():
     print(f"Corpus encontrado: {len(documents):,} documentos, {total_chars:,} caracteres.")
     if len(documents) < MIN_DOCUMENTS or total_chars < MIN_CHARACTERS:
         raise RuntimeError(
-            "Corpus insuficiente para treinamento. "
-            f"Necessário: pelo menos {MIN_DOCUMENTS} documentos e "
-            f"{MIN_CHARACTERS:,} caracteres; encontrado: "
-            f"{len(documents)} documentos e {total_chars:,} caracteres."
+            "Corpus insuficiente para o treino experimental. "
+            f"Necessário: {MIN_DOCUMENTS} documentos e {MIN_CHARACTERS:,} caracteres; "
+            f"encontrado: {len(documents)} documentos e {total_chars:,} caracteres."
         )
     rng = random.Random(SEED)
     rng.shuffle(documents)
-    val_count = max(50, int(len(documents) * 0.05))
+    val_count = max(1, int(len(documents) * 0.05))
+    val_count = min(val_count, len(documents) - 1)
     return documents[val_count:], documents[:val_count]
 
 
@@ -70,7 +70,7 @@ def make_batch(source):
 def evaluate(model, source):
     model.eval()
     losses = []
-    for start in range(0, len(source) - CONTEXT - 1, CONTEXT):
+    for start in range(0, len(source) - CONTEXT, CONTEXT):
         chunk = source[start:start + CONTEXT + 1]
         if len(chunk) == CONTEXT + 1:
             logits = model(chunk[:-1].unsqueeze(0))
@@ -79,7 +79,9 @@ def evaluate(model, source):
             ).item())
     model.train()
     if not losses:
-        raise RuntimeError("Não há sequências suficientes para validação.")
+        raise RuntimeError(
+            f"Validação curta demais: precisa de pelo menos {CONTEXT + 1} tokens."
+        )
     return sum(losses) / len(losses)
 
 
@@ -101,6 +103,7 @@ def main():
     print(f"{MODEL_NAME} v{MODEL_VERSION} | parâmetros: {parameter_count:,} | vocabulário BPE: {tokenizer.vocab_size}")
     print(f"Treino: {len(train_docs)} docs / {len(train_data):,} tokens; "
           f"validação: {len(val_docs)} docs / {len(val_data):,} tokens.")
+    print("AVISO: treino de protótipo em corpus pequeno; não equivale a um assistente geral.")
 
     optimizer = torch.optim.AdamW(model.parameters(), lr=LEARNING_RATE, weight_decay=0.01)
     best_val = float("inf")
@@ -115,7 +118,7 @@ def main():
         torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
         optimizer.step()
 
-        if step == 1 or step % 250 == 0 or step == TRAIN_STEPS:
+        if step == 1 or step % 100 == 0 or step == TRAIN_STEPS:
             val_loss = evaluate(model, val_data)
             print(f"Passo {step}/{TRAIN_STEPS} | treino={loss.item():.4f} | val={val_loss:.4f}")
             if val_loss < best_val:
@@ -140,7 +143,7 @@ def main():
                 temporary.replace(MODEL_DIR / "ghet.pt")
                 tokenizer.save(MODEL_DIR / "vocab.json")
 
-    print(f"Treinamento finalizado. Melhor perda de validação: {best_val:.4f}")
+    print(f"Treinamento experimental finalizado. Melhor perda de validação: {best_val:.4f}")
 
 
 if __name__ == "__main__":
