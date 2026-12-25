@@ -30,7 +30,7 @@ jobs:
       - name: Coletar corpus público em português
         run: python -m training.coletar_corpus
       - name: Testes rápidos da arquitetura e tokenizador
-        run: python -m unittest tests.test_smoke -v
+        run: python -m unittest discover -s tests -p 'test_*.py' -v
       - name: Verificar corpus antes de treinar
         run: |
           python - <<'PY'
