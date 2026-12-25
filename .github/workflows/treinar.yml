@@ -30,6 +30,20 @@ jobs:
           pip install -r requirements.txt
       - name: Treinar modelo pequeno
         run: python -m training.treinar
+      - name: Validar arquivos do modelo
+        run: |
+          python - <<'PY'
+          import json
+          import torch
+          from pathlib import Path
+
+          vocab = json.loads(Path("models/vocab.json").read_text(encoding="utf-8"))
+          checkpoint = torch.load("models/ghet.pt", map_location="cpu", weights_only=True)
+          assert "<unk>" in vocab, "ERRO: vocab.json não contém <unk>"
+          assert len(vocab) == checkpoint["vocab_size"], "ERRO: vocabulário e pesos têm tamanhos diferentes"
+          assert vocab["<unk>"] >= 0, "ERRO: ID de <unk> inválido"
+          print(f"OK: vocabulário com {len(vocab)} tokens; modelo compatível; <unk> presente.")
+          PY
       - name: Testar geração de texto
         run: python -m core.conversar --prompt "Olá, GHET!" --max-new-tokens 120
       - name: Guardar pesos como artefato
