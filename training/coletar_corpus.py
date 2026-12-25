@@ -21,7 +21,7 @@ def fetch_batch():
     }
     url = API + "?" + urllib.parse.urlencode(params)
     request = urllib.request.Request(
-        url, headers={"User-Agent": "GHET-AI educational corpus collector/1.1"}
+        url, headers={"User-Agent": "GHET-AI educational corpus collector/1.2"}
     )
     with urllib.request.urlopen(request, timeout=30) as response:
         payload = json.loads(response.read().decode("utf-8"))
@@ -42,21 +42,31 @@ def main():
         for page in pages:
             title = page.get("title", "").strip()
             extract = page.get("extract", "").replace("\\r", "").strip()
-            normalized = "\\n".join(x.strip() for x in extract.splitlines() if x.strip())
+            normalized = "\\n".join(
+                line.strip() for line in extract.splitlines() if line.strip()
+            )
             if len(normalized) < 100 or normalized in seen:
                 continue
             seen.add(normalized)
             documents.append(normalized)
             chars += len(normalized)
             if title:
-                sources[title] = "https://pt.wikipedia.org/wiki/" + urllib.parse.quote(title.replace(" ", "_"))
+                sources[title] = (
+                    "https://pt.wikipedia.org/wiki/"
+                    + urllib.parse.quote(title.replace(" ", "_"))
+                )
             if len(documents) >= MIN_DOCS and chars >= MIN_CHARS:
                 break
-        print(f"Consulta {attempt}/{MAX_REQUESTS}: {len(documents)} artigos, {chars:,} caracteres.")
+        print(
+            f"Consulta {attempt}/{MAX_REQUESTS}: "
+            f"{len(documents)} artigos, {chars:,} caracteres."
+        )
         if len(documents) >= MIN_DOCS and chars >= MIN_CHARS:
             break
         time.sleep(0.25)
 
+    # Separadores reais de linha são essenciais: o treinador divide os
+    # documentos por linhas em branco. Não gravar barras invertidas literais.
     OUT.write_text("\\n\\n".join(documents) + "\\n", encoding="utf-8")
     lines = [
         "# Fontes do corpus GHET", "",
@@ -65,7 +75,10 @@ def main():
         "Os artigos podem ter avisos/licenças específicos; confira cada página antes de redistribuir.",
         "", "## Artigos incluídos", "",
     ]
-    lines.extend(f"- [{title}]({url}) — Wikipédia, CC BY-SA." for title, url in sorted(sources.items()))
+    lines.extend(
+        f"- [{title}]({url}) — Wikipédia, CC BY-SA."
+        for title, url in sorted(sources.items())
+    )
     SOURCES.write_text("\\n".join(lines) + "\\n", encoding="utf-8")
     print(f"Corpus salvo: {OUT.relative_to(ROOT)}")
     print(f"Fontes registradas: {SOURCES.relative_to(ROOT)}")
