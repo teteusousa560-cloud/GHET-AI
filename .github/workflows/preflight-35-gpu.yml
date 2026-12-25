@@ -69,3 +69,15 @@ jobs:
               raise SystemExit("BLOQUEADO: corpus ainda não tem escala suficiente. Não iniciar treino.")
           print("Corpus passou pelo limite inicial de qualidade.")
           PY
+
+      - name: Instalar dependência do tokenizador
+        run: |
+          python3 -m pip install --upgrade tokenizers
+
+      - name: Treinar GHET 3.5 NOX na GPU remota
+        env:
+          GHET35_STEPS: "100000"
+          GHET35_BATCH: "1"
+          GHET35_GRAD_ACCUM: "32"
+        run: |
+          python3 -m training.treinar_35
