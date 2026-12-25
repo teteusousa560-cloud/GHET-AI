@@ -2,25 +2,18 @@ name: Treinar GHET-AI
 
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - "core/**"
-      - "training/**"
-      - "data/**"
-      - "requirements.txt"
-      - ".github/workflows/treinar.yml"
 
 permissions:
   contents: read
 
 concurrency:
   group: ghet-treino-principal
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   treino-cpu:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - name: Baixar o projeto
         uses: actions/checkout@v4
