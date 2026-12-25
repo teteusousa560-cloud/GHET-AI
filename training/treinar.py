@@ -19,14 +19,15 @@ def main():
     tokenizer = GHETTokenizer(text)
     encoded = torch.tensor(tokenizer.encode(text), dtype=torch.long)
 
-    context = min(64, max(8, len(encoded) // 5))
-    if len(encoded) <= context + 1:
+    context = min(128, max(32, len(encoded) // 20))
+    if len(encoded) <= context + 2:
         raise ValueError("O arquivo de treino precisa ter mais texto.")
 
     split = max(context + 1, int(len(encoded) * 0.9))
     train_data = encoded[:split]
-    if len(train_data) <= context:
-        raise ValueError("Dados insuficientes para criar sequências.")
+    val_data = encoded[split:]
+    if len(train_data) <= context or len(val_data) <= 1:
+        raise ValueError("Dados insuficientes para treino e validação.")
 
     model = GHETBrain(
         vocab_size=tokenizer.vocab_size,
@@ -36,28 +37,46 @@ def main():
         context=context,
         dropout=0.1,
     )
-    optimizer = torch.optim.AdamW(model.parameters(), lr=3e-4)
-    batch_size = 8
-    steps = 200
+    optimizer = torch.optim.AdamW(model.parameters(), lr=2e-4)
+    batch_size = 16
+    steps = 2500
 
-    def get_batch():
-        max_start = len(train_data) - context - 1
+    def get_batch(source):
+        max_start = len(source) - context - 1
         starts = torch.randint(0, max_start + 1, (batch_size,))
-        x = torch.stack([train_data[i:i + context] for i in starts])
-        y = torch.stack([train_data[i + 1:i + context + 1] for i in starts])
+        x = torch.stack([source[i:i + context] for i in starts])
+        y = torch.stack([source[i + 1:i + context + 1] for i in starts])
         return x, y
+
+    @torch.no_grad()
+    def evaluate():
+        model.eval()
+        x, y = get_batch(val_data)
+        logits = model(x)
+        loss = F.cross_entropy(
+            logits.reshape(-1, tokenizer.vocab_size), y.reshape(-1)
+        )
+        model.train()
+        return loss.item()
 
     model.train()
     for step in range(1, steps + 1):
-        x, y = get_batch()
+        x, y = get_batch(train_data)
         logits = model(x)
-        loss = F.cross_entropy(logits.reshape(-1, tokenizer.vocab_size), y.reshape(-1))
+        loss = F.cross_entropy(
+            logits.reshape(-1, tokenizer.vocab_size), y.reshape(-1)
+        )
         optimizer.zero_grad(set_to_none=True)
         loss.backward()
         torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
         optimizer.step()
-        if step % 25 == 0:
-            print(f"Passo {step}/{steps} | perda: {loss.item():.4f}")
+
+        if step % 250 == 0:
+            val_loss = evaluate()
+            print(
+                f"Passo {step}/{steps} | "
+                f"treino: {loss.item():.4f} | validação: {val_loss:.4f}"
+            )
 
     MODEL_DIR.mkdir(parents=True, exist_ok=True)
     torch.save(
