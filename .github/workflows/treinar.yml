@@ -1,4 +1,4 @@
-name: Treinar GHET-AI
+name: Treinar GHET 4.5 NOX
 
 on:
   workflow_dispatch:
