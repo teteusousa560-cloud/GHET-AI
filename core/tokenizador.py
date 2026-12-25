@@ -17,9 +17,13 @@ class GHETTokenizer:
         self.itos = {index: token for token, index in self.stoi.items()}
         self.vocab_size = len(vocab)
 
+    @staticmethod
+    def encode_text(text: str, stoi: dict[str, int]) -> list[int]:
+        unknown = stoi[UNK]
+        return [stoi.get(token, unknown) for token in TOKEN_PATTERN.findall(text)]
+
     def encode(self, text: str) -> list[int]:
-        return [self.stoi.get(token, self.stoi[UNK])
-                for token in TOKEN_PATTERN.findall(text)]
+        return self.encode_text(text, self.stoi)
 
     def decode(self, tokens) -> str:
         return "".join(self.itos[int(token)] for token in tokens)
