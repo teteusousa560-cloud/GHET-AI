@@ -32,7 +32,7 @@ class GHETTokenizer:
                 raise ValueError(f"ID de token fora do vocabulário: {index}")
             token = self.itos[index]
             if token == EOS:
-                output.append("\\n")
+                output.append("\n")
             elif token != UNK:
                 output.append(token)
         return "".join(output)
