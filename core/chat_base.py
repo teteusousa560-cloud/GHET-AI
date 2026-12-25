@@ -84,7 +84,7 @@ def main():
         print(f"GHET: {answer}\n")
         messages.append({"role": "assistant", "content": answer})
         # Mantém as instruções e as últimas 6 trocas para limitar o contexto.
-        messages = [messages[0]] + messages[-12:]
+        messages = [messages[0]] + messages[1:][-12:]
 
 
 if __name__ == "__main__":
