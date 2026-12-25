@@ -1,4 +1,4 @@
-"""Treinamento reproduzível do GHET com divisão por documento e validação."""
+"""Treinamento reproduzível do GHET com BPE, divisão por documento e validação."""
 import os
 import random
 from pathlib import Path
@@ -8,7 +8,7 @@ import torch.nn.functional as F
 
 from core.modelo import GHETBrain
 from core.tokenizador import GHETTokenizer, EOS
-from core.versao import MODEL_NAME, MODEL_VERSION, ARCHITECTURE, DEFAULT_CONFIG
+from core.versao import MODEL_NAME, MODEL_VERSION, ARCHITECTURE, TOKENIZER_FORMAT, DEFAULT_CONFIG
 
 ROOT = Path(__file__).resolve().parents[1]
 CORPUS_DIR = ROOT / "data" / "corpus"
@@ -24,6 +24,7 @@ TRAIN_STEPS = int(os.getenv("GHET_TRAIN_STEPS", "3000"))
 LEARNING_RATE = 2e-4
 MIN_DOCUMENTS = 500
 MIN_CHARACTERS = 100_000
+TOKENIZER_VOCAB_SIZE = 1024
 
 
 def load_documents():
@@ -37,11 +38,10 @@ def load_documents():
     print(f"Corpus encontrado: {len(documents):,} documentos, {total_chars:,} caracteres.")
     if len(documents) < MIN_DOCUMENTS or total_chars < MIN_CHARACTERS:
         raise RuntimeError(
-            "Corpus insuficiente para treinamento real. "
+            "Corpus insuficiente para treinamento. "
             f"Necessário: pelo menos {MIN_DOCUMENTS} documentos e "
             f"{MIN_CHARACTERS:,} caracteres; encontrado: "
-            f"{len(documents)} documentos e {total_chars:,} caracteres. "
-            "Adicione textos com licença verificada em data/corpus/."
+            f"{len(documents)} documentos e {total_chars:,} caracteres."
         )
     rng = random.Random(SEED)
     rng.shuffle(documents)
@@ -75,7 +75,7 @@ def evaluate(model, source):
         if len(chunk) == CONTEXT + 1:
             logits = model(chunk[:-1].unsqueeze(0))
             losses.append(F.cross_entropy(
-                logits.reshape(-1, logits.size(-1)), chunk[1:].unsqueeze(0).reshape(-1)
+                logits.reshape(-1, logits.size(-1)), chunk[1:].reshape(-1)
             ).item())
     model.train()
     if not losses:
@@ -89,7 +89,7 @@ def main():
     torch.set_num_threads(min(4, torch.get_num_threads()))
     train_docs, val_docs = load_documents()
 
-    tokenizer = GHETTokenizer("".join(train_docs))
+    tokenizer = GHETTokenizer(" ".join(train_docs), vocab_size=TOKENIZER_VOCAB_SIZE)
     train_data = encode_documents(train_docs, tokenizer)
     val_data = encode_documents(val_docs, tokenizer)
 
@@ -98,7 +98,7 @@ def main():
         layers=LAYERS, context=CONTEXT, dropout=DEFAULT_CONFIG["dropout"]
     )
     parameter_count = sum(p.numel() for p in model.parameters())
-    print(f"{MODEL_NAME} v{MODEL_VERSION} | parâmetros: {parameter_count:,} | vocabulário: {tokenizer.vocab_size}")
+    print(f"{MODEL_NAME} v{MODEL_VERSION} | parâmetros: {parameter_count:,} | vocabulário BPE: {tokenizer.vocab_size}")
     print(f"Treino: {len(train_docs)} docs / {len(train_data):,} tokens; "
           f"validação: {len(val_docs)} docs / {len(val_data):,} tokens.")
 
@@ -128,7 +128,7 @@ def main():
                     "vocab_size": tokenizer.vocab_size,
                     "context": CONTEXT,
                     "config": DEFAULT_CONFIG.copy(),
-                    "tokenizer_format": "ghet-char-v1",
+                    "tokenizer_format": TOKENIZER_FORMAT,
                     "training_documents": len(train_docs),
                     "validation_documents": len(val_docs),
                     "training_steps": step,
