@@ -1,0 +1,71 @@
+name: GHET 3.5 - verificar servidor de treino
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ghet-35-gpu-preflight
+  cancel-in-progress: false
+
+jobs:
+  verificar-gpu:
+    # Exige um runner que o proprietário configure com GPU NVIDIA.
+    # GitHub-hosted ubuntu-latest não oferece GPU CUDA.
+    runs-on: [self-hosted, linux, x64, gpu]
+    timeout-minutes: 10
+    steps:
+      - name: Baixar a branch GHET 3.5
+        uses: actions/checkout@v4
+        with:
+          ref: ghet-3.5-1b
+
+      - name: Verificar GPU e CUDA
+        run: |
+          set -euo pipefail
+          command -v nvidia-smi
+          nvidia-smi
+          python3 - <<'PY'
+          import torch
+          from core.config_35 import DEFAULT_CONFIG, TARGET_PARAMETERS
+          from core.modelo_35 import GHET35, count_parameters
+
+          print("PyTorch:", torch.__version__)
+          print("CUDA disponível:", torch.cuda.is_available())
+          if not torch.cuda.is_available():
+              raise SystemExit("BLOQUEADO: GPU CUDA não disponível.")
+          print("GPU:", torch.cuda.get_device_name(0))
+          free, total = torch.cuda.mem_get_info()
+          print(f"VRAM livre: {free / 1024**3:.1f} GiB / {total / 1024**3:.1f} GiB")
+          # Contagem teórica sem instanciar o modelo de 1B na memória.
+          c = DEFAULT_CONFIG
+          d, f = c["emb_size"], c["ffn_size"]
+          per_block = 4*d*d + 3*d*f + 9*d + 2*f
+          actual = c["vocab_size"]*d + c["context"]*d + c["layers"]*per_block + 2*d
+          print(f"Parâmetros calculados: {actual:,}")
+          print(f"Meta registrada: {TARGET_PARAMETERS:,}")
+          if actual != TARGET_PARAMETERS:
+              raise SystemExit("BLOQUEADO: contagem de parâmetros não confere.")
+          if total < 48 * 1024**3:
+              raise SystemExit("BLOQUEADO: esta etapa exige pelo menos 48 GiB de VRAM para avaliar o treino.")
+          print("PREFLIGHT OK: GPU detectada. Nenhum modelo foi carregado ou treinado.")
+          PY
+
+      - name: Verificar corpus sem carregar modelo
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          root = Path("data/corpus")
+          files = list(root.rglob("*.txt"))
+          docs = []
+          for path in files:
+              docs.extend(x.strip() for x in path.read_text(encoding="utf-8").split("\\n\\n") if len(x.strip()) >= 80)
+          docs = list(dict.fromkeys(docs))
+          chars = sum(map(len, docs))
+          print(f"Arquivos: {len(files)} | documentos úteis: {len(docs)} | caracteres: {chars:,}")
+          if len(docs) < 500 or chars < 100_000_000:
+              raise SystemExit("BLOQUEADO: corpus ainda não tem escala suficiente. Não iniciar treino.")
+          print("Corpus passou pelo limite inicial de qualidade.")
+          PY
