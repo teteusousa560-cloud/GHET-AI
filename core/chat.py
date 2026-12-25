@@ -1,5 +1,6 @@
-"""Chat contínuo com o GHET experimental."""
+"""Chat contínuo com o GHET 3.0 NOX."""
 from core.conversar import load_model, generate
+from core.versao import MODEL_NAME, MODEL_VERSION
 
 
 def main():
@@ -8,7 +9,7 @@ def main():
     except (FileNotFoundError, RuntimeError, ValueError) as error:
         print(f"ERRO: {error}")
         return
-    print("\nGHET: protótipo experimental. Digite /sair para encerrar.\n")
+    print(f"\n{MODEL_NAME} v{MODEL_VERSION} — protótipo experimental. Digite /sair para encerrar.\n")
     history = []
     while True:
         try:
