@@ -95,6 +95,23 @@ def main():
     train_data = encode_documents(train_docs, tokenizer)
     val_data = encode_documents(val_docs, tokenizer)
 
+    # Documentos curtos podem produzir uma validação menor que um bloco.
+    # Completa-se a validação retirando tokens do fim do treino, sem sobreposição.
+    minimum_validation = CONTEXT + 1
+    if len(val_data) < minimum_validation:
+        needed = minimum_validation - len(val_data)
+        if len(train_data) <= needed + CONTEXT + 1:
+            raise RuntimeError(
+                "Corpus tokenizado insuficiente para separar treino e validação "
+                f"com pelo menos {minimum_validation} tokens de validação."
+            )
+        val_data = torch.cat((train_data[-needed:], val_data))
+        train_data = train_data[:-needed]
+        print(
+            f"Validação complementada com {needed} tokens retirados do fim do treino; "
+            f"agora tem {len(val_data):,} tokens."
+        )
+
     model = GHETBrain(
         vocab_size=tokenizer.vocab_size, emb_size=EMB_SIZE, heads=HEADS,
         layers=LAYERS, ffn_size=DEFAULT_CONFIG["ffn_size"],
