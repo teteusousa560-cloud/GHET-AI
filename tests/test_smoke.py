@@ -17,7 +17,11 @@ class GHETSmokeTests(unittest.TestCase):
         self.assertEqual(MODEL_VERSION, "2.5.0")
         self.assertEqual(ARCHITECTURE, "ghet-causal-transformer-v2.5")
         self.assertEqual(DEFAULT_CONFIG["emb_size"] % DEFAULT_CONFIG["heads"], 0)
-        self.assertEqual(DEFAULT_CONFIG["layers"], 6)
+        self.assertEqual(DEFAULT_CONFIG["layers"], 16)
+        self.assertEqual(DEFAULT_CONFIG["heads"], 24)
+        self.assertEqual(DEFAULT_CONFIG["emb_size"], 192)
+        self.assertEqual(DEFAULT_CONFIG["ffn_size"], 608)
+        self.assertEqual(DEFAULT_CONFIG["vocab_target"], 23000)
         self.assertEqual(DEFAULT_CONFIG["context"], 128)
 
     def test_bpe_round_trip_portuguese(self):
@@ -64,19 +68,20 @@ class GHETSmokeTests(unittest.TestCase):
         torch.set_num_threads(2)
         tokenizer = GHETTokenizer("Olá GHET português " * 8, vocab_size=128)
         model = GHETBrain(
-            vocab_size=tokenizer.vocab_size,
+            vocab_size=DEFAULT_CONFIG["vocab_target"],
             emb_size=DEFAULT_CONFIG["emb_size"],
             heads=DEFAULT_CONFIG["heads"],
             layers=DEFAULT_CONFIG["layers"],
+            ffn_size=DEFAULT_CONFIG["ffn_size"],
             context=DEFAULT_CONFIG["context"],
             dropout=0.0,
         )
-        tokens = torch.randint(0, tokenizer.vocab_size, (2, 24))
+        tokens = torch.randint(0, DEFAULT_CONFIG["vocab_target"], (2, 24))
         output = model(tokens)
-        self.assertEqual(tuple(output.shape), (2, 24, tokenizer.vocab_size))
+        self.assertEqual(tuple(output.shape), (2, 24, DEFAULT_CONFIG["vocab_target"]))
         parameter_count = sum(parameter.numel() for parameter in model.parameters())
-        self.assertGreater(parameter_count, 4_000_000)
-        self.assertLess(parameter_count, 6_000_000)
+        self.assertGreater(parameter_count, 15_000_000)
+        self.assertLess(parameter_count, 15_100_000)
 
     def test_transformer_is_causal(self):
         torch.manual_seed(7)
