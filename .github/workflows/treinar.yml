@@ -6,6 +6,7 @@ on:
       - "core/**"
       - "training/**"
       - "tests/**"
+      - "data/**"
       - "requirements.txt"
       - ".github/workflows/treinar.yml"
   workflow_dispatch:
@@ -34,7 +35,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
-      - name: Coletar corpus público em português
+      - name: Validar corpus local de conversação
         run: python -m training.coletar_corpus
       - name: Testes rápidos da arquitetura e tokenizador
         run: python -m unittest discover -s tests -p 'test_*.py' -v
@@ -46,7 +47,9 @@ jobs:
           train, validation = load_documents()
           print(f"Corpus aprovado: {len(train)} treino / {len(validation)} validação.")
           PY
-      - name: Treinar modelo do zero
+      - name: Treinar protótipo do zero
+        env:
+          GHET_TRAIN_STEPS: "500"
         run: python -m training.treinar
       - name: Validar pesos e gerar amostra
         run: |
@@ -57,7 +60,7 @@ jobs:
           model, tokenizer = load_model()
           count = sum(p.numel() for p in model.parameters())
           assert count > 1_000_000
-          sample = generate(model, tokenizer, "Usuário: Olá!\nGHET:", 120)
+          sample = generate(model, tokenizer, "Usuário: Olá!\nGHET:", 40)
           print(f"Parâmetros: {count:,}")
           print("Amostra:", repr(sample))
           assert isinstance(sample, str) and len(sample.strip()) > 0
