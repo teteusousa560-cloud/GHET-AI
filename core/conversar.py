@@ -7,7 +7,7 @@ import torch
 import torch.nn.functional as F
 
 from core.modelo import GHETBrain
-from core.tokenizador import GHETTokenizer, UNK
+from core.tokenizador import GHETTokenizer
 
 ROOT = Path(__file__).resolve().parents[1]
 MODEL_PATH = ROOT / "models" / "ghet.pt"
@@ -23,13 +23,6 @@ def load_model():
 
     with VOCAB_PATH.open("r", encoding="utf-8") as file:
         stoi = json.load(file)
-
-    if UNK not in stoi:
-        raise RuntimeError(
-            "Vocabulário antigo/incompatível: falta o token <unk>. "
-            "Baixe e extraia juntos ghet.pt e vocab.json do artefato "
-            "da execução mais recente do GitHub Actions para a pasta models/."
-        )
 
     itos = {int(index): token for token, index in stoi.items()}
     checkpoint = torch.load(MODEL_PATH, map_location="cpu", weights_only=True)
@@ -58,7 +51,7 @@ def generate(model, stoi, itos, prompt, max_new_tokens=80,
              temperature=0.7, top_k=8):
     encoded = GHETTokenizer.encode_text(prompt, stoi)
     if not encoded:
-        encoded = [stoi[UNK]]
+        encoded = [min(stoi.values(), default=0)]
 
     tokens = torch.tensor([encoded[-model.context:]], dtype=torch.long)
     generated = []
