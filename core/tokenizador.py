@@ -1,44 +1,54 @@
-"""Tokenizador UTF-8 por bytes: qualquer texto pode ser representado."""
+"""Tokenizador de caracteres treinado exclusivamente no corpus do GHET."""
 import json
 from pathlib import Path
 
-VOCAB_SIZE = 256
-FORMAT = "ghet-utf8-bytes-v1"
+FORMAT = "ghet-char-v1"
+UNK = "<unk>"
+EOS = "<eos>"
 
 
 class GHETTokenizer:
-    """Codifica texto em bytes UTF-8, com IDs fixos de 0 a 255."""
+    def __init__(self, characters=None):
+        chars = sorted(set(characters or []))
+        self.tokens = [UNK, EOS] + [c for c in chars if c not in {UNK, EOS}]
+        self.stoi = {token: index for index, token in enumerate(self.tokens)}
+        self.itos = list(self.tokens)
 
-    vocab_size = VOCAB_SIZE
+    @property
+    def vocab_size(self):
+        return len(self.tokens)
 
-    def __init__(self, text: str = ""):
-        # O argumento text é mantido por compatibilidade com versões anteriores.
-        self.stoi = {f"<byte_{index:02x}>": index for index in range(VOCAB_SIZE)}
-        self.itos = {index: bytes([index]) for index in range(VOCAB_SIZE)}
+    def encode(self, text, add_eos=False):
+        ids = [self.stoi.get(char, 0) for char in text]
+        if add_eos:
+            ids.append(self.stoi[EOS])
+        return ids
 
-    @staticmethod
-    def encode_text(text: str, stoi=None) -> list[int]:
-        return list(text.encode("utf-8"))
+    def decode(self, ids):
+        output = []
+        for index in ids:
+            token = self.itos[int(index)]
+            if token == EOS:
+                output.append("\n")
+            elif token != UNK:
+                output.append(token)
+        return "".join(output)
 
-    def encode(self, text: str) -> list[int]:
-        return self.encode_text(text)
+    def save(self, path):
+        path = Path(path)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps({
+            "format": FORMAT,
+            "tokens": self.tokens,
+        }, ensure_ascii=False, indent=2), encoding="utf-8")
 
-    @staticmethod
-    def decode_ids(tokens) -> str:
-        raw = bytes(int(token) for token in tokens)
-        return raw.decode("utf-8", errors="replace")
-
-    def decode(self, tokens) -> str:
-        return self.decode_ids(tokens)
-
-    def save(self, path: str | Path) -> None:
-        destination = Path(path)
-        destination.parent.mkdir(parents=True, exist_ok=True)
-        destination.write_text(
-            json.dumps(
-                {"format": FORMAT, "vocab_size": VOCAB_SIZE},
-                ensure_ascii=False,
-                indent=2,
-            ),
-            encoding="utf-8",
-        )
+    @classmethod
+    def load(cls, path):
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
+        if data.get("format") != FORMAT or not isinstance(data.get("tokens"), list):
+            raise ValueError("Arquivo de vocabulário inválido ou incompatível.")
+        tokenizer = cls()
+        tokenizer.tokens = data["tokens"]
+        tokenizer.stoi = {token: i for i, token in enumerate(tokenizer.tokens)}
+        tokenizer.itos = list(tokenizer.tokens)
+        return tokenizer
