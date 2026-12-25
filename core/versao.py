@@ -1,9 +1,9 @@
-"""Identidade e configuração versionada do GHET 3.0 NOX."""
+"""Identidade e configuração versionada do GHET 3.1 NOX."""
 
-MODEL_NAME = "GHET 3.0 NOX"
-MODEL_VERSION = "3.0.0"
-ARCHITECTURE = "ghet-causal-transformer-v3"
-TOKENIZER_FORMAT = "ghet-char-v1"
+MODEL_NAME = "GHET 3.1 NOX"
+MODEL_VERSION = "3.1.0"
+ARCHITECTURE = "ghet-causal-transformer-v3.1"
+TOKENIZER_FORMAT = "ghet-bpe-v1"
 
 DEFAULT_CONFIG = {
     "emb_size": 128,
