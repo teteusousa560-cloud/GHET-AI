@@ -21,7 +21,7 @@ def fetch_batch():
     }
     url = API + "?" + urllib.parse.urlencode(params)
     request = urllib.request.Request(
-        url, headers={"User-Agent": "GHET-AI educational corpus collector/1.2"}
+        url, headers={"User-Agent": "GHET-AI educational corpus collector/1.3"}
     )
     with urllib.request.urlopen(request, timeout=30) as response:
         payload = json.loads(response.read().decode("utf-8"))
@@ -65,7 +65,7 @@ def main():
             break
         time.sleep(0.25)
 
-    # Separadores reais de linha: o treinador divide documentos por linhas em branco.
+    # O treinador separa documentos por duas quebras de linha.
     OUT.write_text("\n\n".join(documents) + "\n", encoding="utf-8")
     lines = [
         "# Fontes do corpus GHET", "",
