@@ -6,8 +6,8 @@ from core.versao import MODEL_NAME, MODEL_VERSION
 
 ROOT = Path(__file__).resolve().parents[1]
 CORPUS_DIR = ROOT / "data" / "corpus"
-MIN_DOCUMENTS = 500
-MIN_CHARACTERS = 100_000
+MIN_DOCUMENTS = 20
+MIN_CHARACTERS = 2_000
 
 
 def inspect_corpus():
@@ -34,9 +34,11 @@ def inspect_corpus():
     print(f"Documentos úteis: {len(unique_documents)}")
     print(f"Caracteres úteis: {total_chars:,}")
     print(f"Documentos repetidos removidos: {duplicates}")
-    print(f"Mínimo exigido: {MIN_DOCUMENTS} documentos e {MIN_CHARACTERS:,} caracteres")
+    print(f"Mínimo do protótipo: {MIN_DOCUMENTS} documentos e {MIN_CHARACTERS:,} caracteres")
     ready = len(unique_documents) >= MIN_DOCUMENTS and total_chars >= MIN_CHARACTERS
-    print("STATUS: PRONTO PARA TREINAMENTO" if ready else "STATUS: CORPUS INSUFICIENTE")
+    print("STATUS: PRONTO PARA TESTE DE TREINO" if ready else "STATUS: CORPUS INSUFICIENTE")
+    if ready:
+        print("AVISO: corpus pequeno de demonstração; não representa conhecimento geral.")
     return ready
 
 
