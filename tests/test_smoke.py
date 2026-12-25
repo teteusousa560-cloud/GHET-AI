@@ -15,7 +15,7 @@ class GHETSmokeTests(unittest.TestCase):
     def test_version_is_ghet_2_5(self):
         self.assertEqual(MODEL_NAME, "GHET 2.5")
         self.assertEqual(MODEL_VERSION, "2.5.0")
-        self.assertEqual(ARCHITECTURE, "ghet-causal-transformer-v2.5")
+        self.assertEqual(ARCHITECTURE, "ghet-causal-transformer-v2.5-15m")
         self.assertEqual(DEFAULT_CONFIG["emb_size"] % DEFAULT_CONFIG["heads"], 0)
         self.assertEqual(DEFAULT_CONFIG["layers"], 16)
         self.assertEqual(DEFAULT_CONFIG["heads"], 24)
