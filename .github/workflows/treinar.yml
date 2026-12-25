@@ -30,6 +30,8 @@ jobs:
           pip install -r requirements.txt
       - name: Treinar modelo pequeno
         run: python -m training.treinar
+      - name: Testar geração de texto
+        run: python -m core.conversar --prompt "Olá, GHET!" --max-new-tokens 120
       - name: Guardar pesos como artefato
         uses: actions/upload-artifact@v4
         with:
