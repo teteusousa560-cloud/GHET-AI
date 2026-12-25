@@ -8,16 +8,17 @@ import torch.nn.functional as F
 
 from core.modelo import GHETBrain
 from core.tokenizador import GHETTokenizer, EOS
+from core.versao import MODEL_NAME, MODEL_VERSION, ARCHITECTURE, DEFAULT_CONFIG
 
 ROOT = Path(__file__).resolve().parents[1]
 CORPUS_DIR = ROOT / "data" / "corpus"
 MODEL_DIR = ROOT / "models"
 
 SEED = 42
-CONTEXT = 256
-EMB_SIZE = 128
-HEADS = 4
-LAYERS = 6
+CONTEXT = DEFAULT_CONFIG["context"]
+EMB_SIZE = DEFAULT_CONFIG["emb_size"]
+HEADS = DEFAULT_CONFIG["heads"]
+LAYERS = DEFAULT_CONFIG["layers"]
 BATCH_SIZE = 8
 TRAIN_STEPS = int(os.getenv("GHET_TRAIN_STEPS", "3000"))
 LEARNING_RATE = 2e-4
@@ -69,8 +70,7 @@ def make_batch(source):
 def evaluate(model, source):
     model.eval()
     losses = []
-    stride = CONTEXT
-    for start in range(0, len(source) - CONTEXT - 1, stride):
+    for start in range(0, len(source) - CONTEXT - 1, CONTEXT):
         chunk = source[start:start + CONTEXT + 1]
         if len(chunk) == CONTEXT + 1:
             logits = model(chunk[:-1].unsqueeze(0))
@@ -95,10 +95,10 @@ def main():
 
     model = GHETBrain(
         vocab_size=tokenizer.vocab_size, emb_size=EMB_SIZE, heads=HEADS,
-        layers=LAYERS, context=CONTEXT, dropout=0.1
+        layers=LAYERS, context=CONTEXT, dropout=DEFAULT_CONFIG["dropout"]
     )
     parameter_count = sum(p.numel() for p in model.parameters())
-    print(f"GHET | parâmetros: {parameter_count:,} | vocabulário: {tokenizer.vocab_size}")
+    print(f"{MODEL_NAME} v{MODEL_VERSION} | parâmetros: {parameter_count:,} | vocabulário: {tokenizer.vocab_size}")
     print(f"Treino: {len(train_docs)} docs / {len(train_data):,} tokens; "
           f"validação: {len(val_docs)} docs / {len(val_data):,} tokens.")
 
@@ -121,10 +121,13 @@ def main():
             if val_loss < best_val:
                 best_val = val_loss
                 checkpoint = {
+                    "model_name": MODEL_NAME,
+                    "model_version": MODEL_VERSION,
+                    "architecture": ARCHITECTURE,
                     "model_state_dict": model.state_dict(),
                     "vocab_size": tokenizer.vocab_size,
                     "context": CONTEXT,
-                    "config": {"emb_size": EMB_SIZE, "heads": HEADS, "layers": LAYERS},
+                    "config": DEFAULT_CONFIG.copy(),
                     "tokenizer_format": "ghet-char-v1",
                     "training_documents": len(train_docs),
                     "validation_documents": len(val_docs),
