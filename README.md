@@ -1,34 +1,61 @@
-# GHET-AI
+# GHET 3.0 NOX
 
-Modelo de linguagem experimental desenvolvido do zero neste repositório, usando uma arquitetura Transformer em PyTorch. Não utiliza pesos de outro modelo.
+Modelo de linguagem experimental desenvolvido do zero neste repositório, com Transformer causal em PyTorch. O projeto não carrega pesos de outro modelo.
 
-## Estado real do projeto
+## Identidade da versão
 
-- Arquitetura experimental atual: Transformer causal com 6 blocos, dimensão 128 e contexto de 256 caracteres.
-- Tokenizador atual: vocabulário de caracteres aprendido apenas a partir do conjunto de treino.
-- Treinamento: divisão treino/validação por documento, métricas de perda, sementes reproduzíveis e salvamento do melhor checkpoint.
-- O modelo ainda **não** é comparável a Claude, ChatGPT ou outros modelos grandes. Milhões de parâmetros não garantem conhecimento ou raciocínio.
+- Nome: **GHET 3.0 NOX**
+- Versão do projeto: **3.0.0**
+- Arquitetura: Transformer causal compacto, pré-normalizado, 6 blocos, dimensão 128, 4 cabeças e contexto de 256 caracteres.
+- Tokenizador: caracteres aprendidos exclusivamente a partir do corpus de treino.
+- Pesos: inicializados do zero; cada treinamento cria um novo checkpoint.
 
-## Dados
+## Estado real
 
-Leia [data/corpus/README.md](data/corpus/README.md). O treinamento exige pelo menos 500 documentos e 100.000 caracteres em `data/corpus/`. O arquivo de exemplos em `data/treino.txt` não é suficiente e não é usado como corpus principal.
+A arquitetura e o tokenizador têm testes básicos, mas isso não significa que o modelo já saiba conversar. O repositório ainda precisa de um corpus real e licenciado. O checkpoint antigo e o vocabulário incompatível não devem ser tratados como modelo 3.0 pronto.
 
-## Treinar
+**Não é um modelo comparável a Claude ou ChatGPT.** A versão 3.0 organiza a base técnica e o fluxo de diagnóstico/treino; inteligência depende de dados, escala, treinamento e avaliação.
 
-No GitHub: Actions → Treinar GHET-AI → Run workflow. Também há uma execução semanal agendada. O trabalho para com uma mensagem clara se o corpus mínimo não estiver presente.
+## 1. Diagnosticar os dados no Termux
 
-Para um teste curto, defina `GHET_TRAIN_STEPS=10` no ambiente. O padrão é 3.000 passos.
+Na pasta do projeto:
 
-## Executar no Termux
+```bash
+python -m training.diagnostico
+```
 
-Depois de baixar `ghet.pt` e `vocab.json` do mesmo artefato, coloque ambos em `models/` e execute:
+Esse comando é leve: só lê arquivos de texto, não importa PyTorch e não inicia treinamento. Para fazer o comando falhar quando o corpus estiver incompleto:
+
+```bash
+python -m training.diagnostico --strict
+```
+
+## 2. Preparar o corpus
+
+Coloque arquivos `.txt` em `data/corpus/`. Leia [data/corpus/README.md](data/corpus/README.md). Use apenas conteúdo de domínio público, CC0 ou com licença que permita explicitamente reutilização para treinamento. Registre as fontes em `data/corpus/FONTES.md`.
+
+O treinamento exige no mínimo 500 documentos úteis e 100.000 caracteres. Não use conversas privadas, dados pessoais, senhas ou documentos pessoais.
+
+## 3. Treinar
+
+O treinamento padrão usa 3.000 passos. Para um teste técnico curto, defina `GHET_TRAIN_STEPS=10`. Um teste curto valida o fluxo, não produz um chatbot inteligente.
+
+No GitHub: Actions → Treinar GHET-AI → Run workflow. O runner atual é CPU e tem limite de tempo; não é adequado para treinar bilhões de parâmetros nem um modelo da classe Claude.
+
+## 4. Executar no Termux
+
+Baixe `ghet.pt` e `vocab.json` do mesmo artefato de treinamento e coloque os dois em `models/`. Depois:
 
 ```bash
 python -m core.chat
 ```
 
-O celular apenas executa a inferência; o treinamento acontece no runner do GitHub Actions.
+O Termux será usado para diagnóstico, testes leves e inferência. Não vamos executar treinamento pesado no Moto G05.
 
-## Limitações
+## Estrutura
 
-O executor padrão `ubuntu-latest` tem recursos limitados e não oferece GPU dedicada. Este projeto não tenta treinar bilhões de parâmetros nesse ambiente. Primeiro precisamos de dados licenciados, testes e evidências de melhoria.
+- `core/`: arquitetura, tokenizador e conversa.
+- `training/`: treinamento e diagnóstico do corpus.
+- `data/corpus/`: textos licenciados.
+- `models/`: checkpoints e vocabulário.
+- `.github/workflows/`: automação de testes e treinamento.
