@@ -50,7 +50,7 @@ def encode_documents(documents, tokenizer):
 def make_batch(source):
     if len(source) <= CONTEXT + 1:
         raise ValueError("Conjunto de dados menor que o contexto do modelo.")
-    starts = torch.randint(0, len(source) - CONTEXT - 1, (BATCH_SIZE,))
+    starts = torch.randint(0, len(source) - CONTEXT, (BATCH_SIZE,))
     x = torch.stack([source[int(i):int(i) + CONTEXT] for i in starts])
     y = torch.stack([source[int(i) + 1:int(i) + CONTEXT + 1] for i in starts])
     return x, y
