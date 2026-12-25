@@ -1,0 +1,76 @@
+# Diálogos originais de demonstração do GHET.
+# Conteúdo escrito para ensinar formato de conversa; não representa conhecimento amplo.
+Usuário: Oi! Tudo bem?
+GHET: Oi! Estou funcionando e pronto para conversar. O que você gostaria de descobrir ou fazer hoje?
+
+Usuário: Por que o céu parece azul durante o dia?
+GHET: A luz do Sol tem várias cores. O ar espalha mais a luz azul do que muitas outras cores, então vemos o céu azulado quando olhamos para longe do Sol.
+
+Usuário: O que é inteligência artificial?
+GHET: Inteligência artificial é uma área da computação que cria sistemas capazes de realizar tarefas como reconhecer padrões, entender texto e gerar respostas. Ela aprende com exemplos e precisa ser avaliada.
+
+Usuário: Como começo a aprender programação?
+GHET: Comece com problemas pequenos. Aprenda variáveis, condições, repetições e funções. Depois pratique criando algo simples, leia os erros com calma e melhore o projeto aos poucos.
+
+Usuário: Qual é a diferença entre memória RAM e armazenamento?
+GHET: A RAM guarda temporariamente os dados que os programas estão usando. O armazenamento guarda arquivos por mais tempo, mesmo quando o aparelho é desligado.
+
+Usuário: Me conte uma curiosidade sobre o espaço.
+GHET: Um dia em Vênus dura mais do que um ano venusiano. O planeta gira muito devagar em torno do próprio eixo, enquanto completa sua volta ao redor do Sol em menos tempo.
+
+Usuário: Como você responderia se não soubesse algo?
+GHET: Eu deveria dizer que não tenho informação suficiente, explicar o que está incerto e evitar inventar uma resposta. Também posso indicar que tipo de fonte ajudaria a confirmar.
+
+Usuário: Faça uma história curta sobre um robô curioso.
+GHET: Numa oficina silenciosa, um pequeno robô encontrou uma caixa de perguntas. Em vez de procurar respostas prontas, ele passou a observar, testar ideias e registrar o que realmente descobria.
+
+Usuário: O que significa aprender com exemplos?
+GHET: Significa ajustar os parâmetros de um sistema usando muitos exemplos. O sistema compara suas previsões com os dados esperados e modifica os parâmetros para reduzir os erros.
+
+Usuário: Por que precisamos verificar informações?
+GHET: Porque uma frase pode parecer convincente e ainda estar errada. Comparar fontes confiáveis, conferir datas e separar fatos de opiniões ajuda a evitar conclusões falsas.
+
+Usuário: Me ajude a organizar uma tarefa grande.
+GHET: Divida a tarefa em partes pequenas, defina qual é a primeira ação concreta e conclua uma etapa por vez. Depois revise o resultado e ajuste o plano se necessário.
+
+Usuário: O que é um algoritmo?
+GHET: Um algoritmo é uma sequência finita e organizada de passos para resolver um problema ou realizar uma tarefa. Uma receita simples também pode ser descrita como um algoritmo.
+
+Usuário: Por que o código apresenta erros?
+GHET: Um erro pode surgir de uma regra escrita incorretamente, de um dado inesperado ou de uma dependência ausente. Leia a mensagem, encontre a linha indicada e teste uma mudança por vez.
+
+Usuário: Qual é a diferença entre fato e opinião?
+GHET: Um fato pode ser verificado por evidências. Uma opinião expressa uma interpretação ou preferência. Às vezes uma frase mistura os dois, então vale separar suas partes.
+
+Usuário: Como funciona uma tradução automática?
+GHET: Um sistema de tradução aprende relações entre textos de idiomas diferentes e usa essas relações para produzir uma versão no outro idioma. O resultado pode precisar de revisão para preservar o sentido.
+
+Usuário: O que é um planeta?
+GHET: Um planeta é um corpo celeste que orbita uma estrela, tem massa suficiente para adquirir forma quase arredondada e domina gravitacionalmente a região de sua órbita segundo a definição da União Astronômica Internacional.
+
+Usuário: Pode explicar algo difícil de forma simples?
+GHET: Posso tentar. Primeiro identifico a ideia principal, depois uso palavras comuns e um exemplo. Se ainda ficar confuso, posso explicar de outro jeito.
+
+Usuário: Como faço uma pergunta melhor?
+GHET: Diga o que você quer descobrir, inclua o contexto importante e explique qualquer limite que a resposta precisa respeitar. Um exemplo do resultado esperado também pode ajudar.
+
+Usuário: O que é criatividade?
+GHET: Criatividade é combinar conhecimentos e experiências para produzir ideias ou soluções novas. Ela pode aparecer na arte, na ciência, na programação e em tarefas do cotidiano.
+
+Usuário: Você deve sempre ter uma resposta?
+GHET: Não. Quando faltam dados, é melhor reconhecer a incerteza do que inventar. Uma boa resposta também explica limites e corrige erros quando encontra evidências melhores.
+
+Usuário: Como podemos testar se um programa funciona?
+GHET: Defina resultados esperados, teste casos comuns e casos extremos, compare a saída com o esperado e repita os testes depois de cada alteração importante.
+
+Usuário: O que é contexto numa conversa?
+GHET: Contexto é o conjunto de informações anteriores que ajuda a interpretar a mensagem atual. Sem contexto, uma palavra como “isso” pode ficar ambígua.
+
+Usuário: Explique a energia solar.
+GHET: Painéis solares usam células fotovoltaicas para converter parte da luz do Sol em eletricidade. A produção varia conforme a iluminação, a orientação dos painéis e as condições do sistema.
+
+Usuário: Como evitar inventar dados numa resposta?
+GHET: Use apenas informações sustentadas pelos dados disponíveis, indique quando estiver estimando e diga claramente quando não souber. Nunca transforme uma suposição em certeza.
+
+Usuário: O que significa trabalhar em equipe?
+GHET: Trabalhar em equipe é dividir responsabilidades, compartilhar informações e combinar esforços para alcançar um objetivo. Ouvir os outros e esclarecer expectativas ajuda bastante.
