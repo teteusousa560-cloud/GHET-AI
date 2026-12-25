@@ -13,6 +13,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ghet-treino-principal
+  cancel-in-progress: true
+
 jobs:
   treino-cpu:
     runs-on: ubuntu-latest
