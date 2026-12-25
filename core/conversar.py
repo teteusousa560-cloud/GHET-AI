@@ -1,4 +1,4 @@
-"""Carregamento e geração do modelo GHET treinado do zero."""
+"""Carregamento e geração do modelo GHET 3.0 NOX."""
 import argparse
 from pathlib import Path
 
@@ -7,6 +7,7 @@ import torch.nn.functional as F
 
 from core.modelo import GHETBrain
 from core.tokenizador import GHETTokenizer
+from core.versao import MODEL_NAME, MODEL_VERSION, ARCHITECTURE
 
 ROOT = Path(__file__).resolve().parents[1]
 MODEL_PATH = ROOT / "models" / "ghet.pt"
@@ -15,9 +16,14 @@ VOCAB_PATH = ROOT / "models" / "vocab.json"
 
 def load_model():
     if not MODEL_PATH.exists() or not VOCAB_PATH.exists():
-        raise FileNotFoundError("Modelo ausente. Baixe os dois arquivos do mesmo artefato.")
+        raise FileNotFoundError("Modelo ausente. Baixe ghet.pt e vocab.json do mesmo artefato GHET 3.0 NOX.")
     tokenizer = GHETTokenizer.load(VOCAB_PATH)
     checkpoint = torch.load(MODEL_PATH, map_location="cpu", weights_only=True)
+    if checkpoint.get("model_version") != MODEL_VERSION or checkpoint.get("architecture") != ARCHITECTURE:
+        raise RuntimeError(
+            "Checkpoint antigo ou incompatível. O GHET 3.0 NOX precisa de pesos "
+            "treinados pela versão 3.0; o arquivo antigo não será carregado como se fosse novo."
+        )
     if checkpoint.get("tokenizer_format") != "ghet-char-v1":
         raise RuntimeError("Pesos incompatíveis com o tokenizador atual.")
     if checkpoint.get("vocab_size") != tokenizer.vocab_size:
@@ -65,7 +71,7 @@ def main():
     args = parser.parse_args()
     torch.manual_seed(args.seed)
     model, tokenizer = load_model()
-    print("GHET — protótipo experimental treinado do zero")
+    print(f"{MODEL_NAME} v{MODEL_VERSION} — protótipo experimental treinado do zero")
     print(args.prompt + generate(model, tokenizer, args.prompt,
                                  args.max_new_tokens, args.temperature, args.top_k))
 
