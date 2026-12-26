@@ -1,6 +1,13 @@
 name: GHET 3.5 - verificar servidor de treino
 
 on:
+  push:
+    branches: [ghet-3.5-1b]
+    paths:
+      - 'training/**'
+      - 'core/**'
+      - 'data/corpus/**'
+      - '.github/workflows/preflight-35-gpu.yml'
   workflow_dispatch:
 
 permissions:
