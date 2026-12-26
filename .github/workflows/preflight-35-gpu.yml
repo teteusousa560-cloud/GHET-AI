@@ -15,7 +15,7 @@ jobs:
     # Exige um runner que o proprietário configure com GPU NVIDIA.
     # GitHub-hosted ubuntu-latest não oferece GPU CUDA.
     runs-on: [self-hosted, linux, x64, gpu]
-    timeout-minutes: 10
+    timeout-minutes: 360
     steps:
       - name: Baixar a branch GHET 3.5
         uses: actions/checkout@v4
@@ -81,3 +81,15 @@ jobs:
           GHET35_GRAD_ACCUM: "32"
         run: |
           python3 -m training.treinar_35
+
+      - name: Publicar checkpoints e tokenizador
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ghet-35-nox-checkpoints
+          path: |
+            models/ghet35.pt
+            models/ghet35-last.pt
+            models/tokenizer-ghet35.json
+          if-no-files-found: ignore
+          retention-days: 7
