@@ -15,6 +15,17 @@ class GHET35Tests(unittest.TestCase):
         self.assertEqual(DEFAULT_CONFIG["context"], 2048)
         self.assertEqual(TARGET_PARAMETERS, 1_010_374_144)
 
+    def test_parameter_formula_matches_declared_target_without_allocating_model(self):
+        cfg = DEFAULT_CONFIG
+        d, f = cfg["emb_size"], cfg["ffn_size"]
+        calculated = (
+            cfg["vocab_size"] * d
+            + cfg["context"] * d
+            + cfg["layers"] * (4 * d * d + 3 * d * f + 9 * d + 2 * f)
+            + 2 * d
+        )
+        self.assertEqual(calculated, TARGET_PARAMETERS)
+
     def test_small_model_forward_shape(self):
         cfg = {
             "vocab_size": 64, "emb_size": 32, "heads": 4, "layers": 2,
@@ -31,6 +42,15 @@ class GHET35Tests(unittest.TestCase):
     def test_rejects_invalid_head_division(self):
         with self.assertRaises(ValueError):
             GHET35({"emb_size": 30, "heads": 4})
+
+    def test_rejects_sequence_longer_than_context(self):
+        model = GHET35({
+            "vocab_size": 32, "emb_size": 16, "heads": 4, "layers": 1,
+            "ffn_size": 32, "context": 4, "dropout": 0.0,
+            "tie_embeddings": True, "norm_eps": 1e-5,
+        })
+        with self.assertRaises(ValueError):
+            model(torch.ones((1, 5), dtype=torch.long))
 
 
 if __name__ == "__main__":
