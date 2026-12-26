@@ -1,13 +1,8 @@
 name: GHET 3.5 - verificar servidor de treino
 
 on:
-  push:
-    branches: [ghet-3.5-1b]
-    paths:
-      - 'training/**'
-      - 'core/**'
-      - 'data/corpus/**'
-      - '.github/workflows/preflight-35-gpu.yml'
+  # Só executar manualmente quando um runner GPU estiver realmente configurado.
+  # Evita deixar jobs automáticos presos na fila por horas.
   workflow_dispatch:
 
 permissions:
@@ -19,8 +14,7 @@ concurrency:
 
 jobs:
   verificar-gpu:
-    # Exige um runner que o proprietário configure com GPU NVIDIA.
-    # GitHub-hosted ubuntu-latest não oferece GPU CUDA.
+    # Requer runner Linux x64 autogerenciado com GPU NVIDIA e label "gpu".
     runs-on: [self-hosted, linux, x64, gpu]
     timeout-minutes: 360
     steps:
@@ -29,7 +23,7 @@ jobs:
         with:
           ref: ghet-3.5-1b
 
-      - name: Verificar GPU e CUDA
+      - name: Verificar GPU, CUDA e parâmetros sem instanciar o modelo
         run: |
           set -euo pipefail
           command -v nvidia-smi
@@ -37,35 +31,33 @@ jobs:
           python3 - <<'PY'
           import torch
           from core.config_35 import DEFAULT_CONFIG, TARGET_PARAMETERS
-          from core.modelo_35 import GHET35, count_parameters
 
-          print("PyTorch:", torch.__version__)
-          print("CUDA disponível:", torch.cuda.is_available())
           if not torch.cuda.is_available():
               raise SystemExit("BLOQUEADO: GPU CUDA não disponível.")
-          print("GPU:", torch.cuda.get_device_name(0))
+          prop = torch.cuda.get_device_properties(0)
           free, total = torch.cuda.mem_get_info()
+          print("PyTorch:", torch.__version__)
+          print("GPU:", prop.name)
           print(f"VRAM livre: {free / 1024**3:.1f} GiB / {total / 1024**3:.1f} GiB")
-          # Contagem teórica sem instanciar o modelo de 1B na memória.
           c = DEFAULT_CONFIG
           d, f = c["emb_size"], c["ffn_size"]
           per_block = 4*d*d + 3*d*f + 9*d + 2*f
           actual = c["vocab_size"]*d + c["context"]*d + c["layers"]*per_block + 2*d
           print(f"Parâmetros calculados: {actual:,}")
-          print(f"Meta registrada: {TARGET_PARAMETERS:,}")
           if actual != TARGET_PARAMETERS:
-              raise SystemExit("BLOQUEADO: contagem de parâmetros não confere.")
+              raise SystemExit("BLOQUEADO: contagem de parâmetros divergente.")
           if total < 48 * 1024**3:
-              raise SystemExit("BLOQUEADO: esta etapa exige pelo menos 48 GiB de VRAM para avaliar o treino.")
-          print("PREFLIGHT OK: GPU detectada. Nenhum modelo foi carregado ou treinado.")
+              raise SystemExit("BLOQUEADO: exige pelo menos 48 GiB de VRAM; isso não garante ausência de OOM.")
+          if not torch.cuda.is_bf16_supported():
+              raise SystemExit("BLOQUEADO: GPU sem suporte a BF16.")
+          print("PREFLIGHT OK. Nenhum modelo foi carregado ou treinado.")
           PY
 
-      - name: Verificar corpus sem carregar modelo
+      - name: Verificar corpus
         run: |
           python3 - <<'PY'
           from pathlib import Path
-          root = Path("data/corpus")
-          files = list(root.rglob("*.txt"))
+          files = list(Path("data/corpus").rglob("*.txt"))
           docs = []
           for path in files:
               docs.extend(x.strip() for x in path.read_text(encoding="utf-8").split(chr(10) * 2) if len(x.strip()) >= 80)
@@ -73,21 +65,18 @@ jobs:
           chars = sum(map(len, docs))
           print(f"Arquivos: {len(files)} | documentos úteis: {len(docs)} | caracteres: {chars:,}")
           if len(docs) < 500 or chars < 100_000_000:
-              raise SystemExit("BLOQUEADO: corpus ainda não tem escala suficiente. Não iniciar treino.")
-          print("Corpus passou pelo limite inicial de qualidade.")
+              raise SystemExit("BLOQUEADO: corpus insuficiente. Treino não iniciado.")
           PY
 
       - name: Instalar dependência do tokenizador
-        run: |
-          python3 -m pip install --upgrade tokenizers
+        run: python3 -m pip install --upgrade tokenizers
 
       - name: Treinar GHET 3.5 NOX na GPU remota
         env:
           GHET35_STEPS: "100000"
           GHET35_BATCH: "1"
           GHET35_GRAD_ACCUM: "32"
-        run: |
-          python3 -m training.treinar_35
+        run: python3 -m training.treinar_35
 
       - name: Publicar checkpoints e tokenizador
         if: always()
