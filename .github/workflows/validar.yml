@@ -1,18 +1,18 @@
-name: Validar GHET 4.5 NOX
+name: Validar GHET 3.5 NOX
 
 on:
   push:
-    branches: [main]
+    branches: [main, ghet-3.5-1b]
   pull_request:
-    branches: [main]
+    branches: [main, ghet-3.5-1b]
 
 permissions:
   contents: read
 
 jobs:
-  validar:
+  validar-ghet-35:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - name: Baixar projeto
         uses: actions/checkout@v4
@@ -20,13 +20,14 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - name: Instalar dependências
+          cache: pip
+      - name: Instalar dependências de teste
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements.txt
-      - name: Verificar sintaxe Python
-        run: python -m compileall -q core training tests
-      - name: Testes da versão, tokenizador e Transformer
-        run: python -m unittest tests.test_smoke -v
-      - name: Diagnosticar corpus sem bloquear testes
-        run: python -m training.diagnostico
+          python -m pip install -r requirements.txt
+      - name: Verificar sintaxe
+        run: python -m compileall -q core training runtime tests
+      - name: Testar arquitetura GHET 3.5 NOX
+        run: python -m unittest tests.test_modelo_35 -v
+      - name: Testar cliente remoto e proteção contra localhost
+        run: python -m unittest runtime.test_chat_local -v
