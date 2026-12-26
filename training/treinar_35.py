@@ -45,9 +45,8 @@ def build_tokenizer(docs):
     tok.pre_tokenizer, tok.decoder = pre_tokenizers.ByteLevel(add_prefix_space=False), decoders.ByteLevel()
     trainer = trainers.BpeTrainer(vocab_size=DEFAULT_CONFIG["vocab_size"], min_frequency=2,
                                   special_tokens=["[UNK]", "[EOS]"], show_progress=True)
-    tmp = OUT / "tokenizer_corpus_tmp.txt"
-    tmp.write_text("\n".join(docs), encoding="utf-8")
-    tok.train([str(tmp)], trainer); tmp.unlink(missing_ok=True)
+    # Treina diretamente do iterador para não duplicar o corpus em um arquivo gigante.
+    tok.train_from_iterator(iter(docs), trainer=trainer, length=len(docs))
     if tok.get_vocab_size() != DEFAULT_CONFIG["vocab_size"]:
         raise SystemExit(f"Tokenizador produziu {tok.get_vocab_size()} tokens, esperado 32000.")
     tok.save(str(TOKENIZER_PATH))
@@ -83,15 +82,25 @@ def main():
     if len(train) <= c+1 or len(valid) <= c+1:
         raise SystemExit("Corpus tokenizado insuficiente para treino e validação.")
     device = torch.device("cuda")
-    model = GHET35().to(device=device, dtype=torch.bfloat16)
+    # Pesos mestre e estados do AdamW ficam em FP32; BF16 é usado só no cálculo.
+    model = GHET35().to(device=device)
     params = count_parameters(model)
     if params != TARGET_PARAMETERS: raise SystemExit(f"Parâmetros divergentes: {params:,}")
     for block in model.blocks: block.gradient_checkpointing = True
     opt = torch.optim.AdamW(model.parameters(), lr=LR, weight_decay=0.1, fused=True)
-    OUT.mkdir(parents=True, exist_ok=True); best = float("inf")
+    OUT.mkdir(parents=True, exist_ok=True)
+    best = float("inf")
+    start_step = 1
+    resume_path = OUT / "ghet35-last.pt"
+    if resume_path.exists():
+        saved = torch.load(resume_path, map_location="cpu", weights_only=False)
+        model.load_state_dict(saved["model_state_dict"])
+        start_step = int(saved.get("step", 0)) + 1
+        best = float(saved.get("best_validation_loss", best))
+        print(f"Retomando pesos do passo {start_step-1}; otimizador reiniciado.", flush=True)
     opt.zero_grad(set_to_none=True)
     print(f"{MODEL_NAME} {MODEL_VERSION} | {params:,} parâmetros | GPU={prop.name}", flush=True)
-    for step in range(1, STEPS+1):
+    for step in range(start_step, STEPS+1):
         model.train(); train_loss = 0.0
         for _ in range(ACCUM):
             x,y = get_batch(train, device)
@@ -108,12 +117,19 @@ def main():
                 val_loss = F.cross_entropy(model(x).float().reshape(-1,tok.get_vocab_size()),y.reshape(-1)).item()
             print(f"passo={step}/{STEPS} treino={train_loss:.4f} validação={val_loss:.4f}", flush=True)
             if val_loss < best:
-                best = val_loss; tmp = OUT/"ghet35.pt.tmp"
+                best = val_loss
+                tmp = OUT/"ghet35.pt.tmp"
                 torch.save({"model_name":MODEL_NAME,"model_version":MODEL_VERSION,
                     "architecture":"ghet-decoder-only-swiglu-1b","config":DEFAULT_CONFIG,
                     "model_state_dict":model.state_dict(),"parameters":params,"step":step,
                     "validation_loss":best,"seed":SEED,"tokenizer":TOKENIZER_PATH.name},tmp)
                 tmp.replace(OUT/"ghet35.pt")
+            # Checkpoint recuperável a cada 1.000 passos; salva pesos, não estados do AdamW.
+            if step % 1000 == 0:
+                tmp = OUT/"ghet35-last.pt.tmp"
+                torch.save({"model_state_dict":model.state_dict(),"step":step,
+                    "best_validation_loss":best,"parameters":params},tmp)
+                tmp.replace(resume_path)
     print(f"Treino encerrado. Melhor loss: {best:.5f}", flush=True)
 
 if __name__ == "__main__": main()
